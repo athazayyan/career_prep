@@ -1,0 +1,14 @@
+{
+  "name": "atha-career-hub", "private": true, "version": "2.0.0", "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "setup": "npm --prefix frontend ci && npm --prefix backend ci && npm --prefix backend run db:generate",
+    "build": "npm --prefix frontend run build && npm --prefix backend run build",
+    "test": "npm --prefix frontend test && npm --prefix backend test",
+    "test:e2e": "npm --prefix frontend run test:e2e",
+    "db:deploy": "npm --prefix backend run db:deploy",
+    "db:seed": "npm --prefix backend run db:seed",
+    "content:export": "npm --prefix frontend run content:export"
+  },
+  "engines": { "node": ">=22" }
+}

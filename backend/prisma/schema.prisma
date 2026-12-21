@@ -1,0 +1,681 @@
+// ATHA Career Hub — PostgreSQL schema
+//
+// Two kinds of tables:
+//  1. CONTENT  — seeded from frontend/src/data via prisma/content/*.json. Seeding upserts
+//                these rows and never touches user tables.
+//  2. USER     — personal progress. Every user table carries `rev` (set by a trigger from
+//                one global sequence, see migration) so clients can pull "changes since".
+// User rows reference content by id without a foreign key on purpose: a browser may carry
+// progress for content that a newer/older seed does not have, and that must never block a save.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/* ============================== CONTENT ============================== */
+
+model CareerPath {
+  id           String              @id
+  name         String
+  short        String
+  subtitle     String
+  sortOrder    Int
+  priority     String              @default("C") // user-editable (A–E); seed sets it only on create
+  rev          BigInt              @default(0)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  requirements CareerRequirement[]
+  milestones   CareerMilestone[]
+  competencies PathCompetency[]
+}
+
+model CareerRequirement {
+  id       String     @id
+  pathId   String
+  path     CareerPath @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  category String
+  text     String
+  label    String // fakta | historis | perkiraan | rekomendasi | latihan | verifikasi
+  sortOrder Int       @default(0)
+
+  @@index([pathId])
+}
+
+model CareerMilestone {
+  id     String     @id
+  pathId String
+  path   CareerPath @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  title  String
+  date   String? // free text: may be a range or a month
+  label  String
+  note   String?
+
+  @@index([pathId])
+}
+
+model Competency {
+  id          String           @id
+  name        String
+  description String
+  route       String
+  paths       PathCompetency[]
+  lessons     LessonCompetency[]
+}
+
+model PathCompetency {
+  pathId       String
+  competencyId String
+  weight       Float
+  path         CareerPath @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  competency   Competency @relation(fields: [competencyId], references: [id], onDelete: Cascade)
+
+  @@id([pathId, competencyId])
+}
+
+model Subject {
+  id          String   @id
+  title       String
+  description String
+  sortOrder   Int
+  courses     Course[]
+}
+
+model Course {
+  id          String   @id
+  subjectId   String
+  subject     Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  label       String // "resmi" (official catalogue facts) or "latihan" (own preparation material)
+  sortOrder   Int
+  lessons     Lesson[]
+
+  @@index([subjectId])
+}
+
+model Lesson {
+  id           String             @id // = progress key used by the client, e.g. "math:la-vec"
+  courseId     String
+  course       Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title        String
+  summary      String
+  body         Json?
+  sortOrder    Int
+  retired      Boolean            @default(false)
+  competencies LessonCompetency[]
+
+  @@index([courseId])
+}
+
+model LessonCompetency {
+  lessonId     String
+  competencyId String
+  lesson       Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  competency   Competency @relation(fields: [competencyId], references: [id], onDelete: Cascade)
+
+  @@id([lessonId, competencyId])
+}
+
+model QuestionBank {
+  id          String             @id
+  title       String
+  secPerQ     Int
+  defaultCount Int
+  items       QuestionBankItem[]
+}
+
+model Question {
+  id          String             @id
+  topic       String
+  difficulty  String
+  prompt      String
+  passage     String?
+  explanation String
+  origin      String             @default("latihan-buatan") // every item is original practice material
+  retired     Boolean            @default(false)
+  options     QuestionOption[]
+  banks       QuestionBankItem[]
+
+  @@index([topic])
+}
+
+model QuestionOption {
+  id         String   @id // stable: "<questionId>:o<originalIndex>"
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  text       String
+  position   Int
+  isCorrect  Boolean
+
+  @@index([questionId])
+}
+
+model QuestionBankItem {
+  bankId     String
+  questionId String
+  bank       QuestionBank @relation(fields: [bankId], references: [id], onDelete: Cascade)
+  question   Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([bankId, questionId])
+}
+
+model CodingProblem {
+  id         String  @id
+  title      String
+  url        String
+  difficulty String
+  pattern    String
+  topicId    String
+
+  @@index([pattern])
+}
+
+model InterviewQuestion {
+  id     String  @id
+  set    String // bi | ojk | industry | scholarship | graduate | behavioral | technical
+  prompt String
+  hint   String?
+
+  @@index([set])
+}
+
+model Scholarship {
+  id          String  @id
+  name        String
+  provider    String
+  country     String
+  level       String
+  coverage    String
+  eligibility String
+  period      String
+  url         String
+  label       String // fakta | historis | perkiraan | verifikasi
+  checkedOn   String? // date the source was last read by the author of the content, if known
+  data        Json
+}
+
+model InformationSource {
+  id             String  @id
+  title          String
+  url            String
+  publisher      String
+  groupName      String
+  verifiedOn     String? // only when actually read; never invented
+  applicableYear String?
+  status         String // fakta | historis | perkiraan | verifikasi
+  notes          String?
+}
+
+model Roadmap {
+  id    String        @id
+  title String
+  days  Int
+  weeks RoadmapWeek[]
+}
+
+model RoadmapWeek {
+  id         String  @id
+  roadmapId  String
+  roadmap    Roadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  index      Int
+  title      String
+  objectives Json
+
+  @@index([roadmapId])
+}
+
+model ContentVersion {
+  id       String   @id @default("content")
+  hash     String
+  seededAt DateTime @default(now())
+  counts   Json
+}
+
+/* ============================== USER DATA ============================== */
+
+model WorkspaceSettings {
+  id            String   @id @default("default")
+  theme         String   @default("dark")
+  roadmapStart  DateTime @db.Date
+  hoursMode     Int      @default(4)
+  ieltsTarget   Float    @default(7)
+  dayStart      String   @default("08:00")
+  freshnessDays Int      @default(120)
+  weeklyGoalHours Float?
+  profile       Json
+  extra         Json     @default("{}")
+  rev           BigInt   @default(0)
+  updatedAt     DateTime @updatedAt
+}
+
+model ActiveTimer {
+  id          String   @id @default("default")
+  running     Boolean  @default(false)
+  startedAt   BigInt? // ms epoch of the current running segment
+  accMs       BigInt   @default(0)
+  track       String
+  label       String   @default("")
+  pomodoroMin Int      @default(25)
+  rev         BigInt   @default(0)
+  updatedAt   DateTime @updatedAt
+}
+
+model Deadline {
+  id        String   @id
+  label     String
+  date      DateTime @db.Date
+  kind      String // resmi | perkiraan | pribadi
+  pathwayId String?
+  note      String?
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+  @@index([rev])
+}
+
+model Task {
+  id        String   @id
+  title     String
+  date      DateTime @db.Date
+  minutes   Int
+  track     String
+  priority  String
+  done      Boolean  @default(false)
+  note      String?
+  order     Int      @default(0)
+  pathway   String?
+  rev       BigInt   @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+  @@index([rev])
+}
+
+model StudySession {
+  id        String   @id // generated by the client: re-sending the same session never duplicates it
+  date      DateTime @db.Date
+  minutes   Int
+  track     String
+  label     String?
+  rev       BigInt   @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+  @@index([rev])
+}
+
+model PracticeAttempt {
+  id          String          @id
+  bank        String
+  title       String
+  mode        String          @default("practice") // practice | exam | mistakes
+  status      String          @default("submitted") // active | submitted
+  startedAt   DateTime?
+  questionIds String[] // order shown to the user (server-run attempts)
+  date        DateTime // submitted at (start time while active)
+  score       Int
+  total       Int
+  durationSec Int
+  perTopic    Json
+  answers     AttemptAnswer[]
+  rev         BigInt          @default(0)
+  updatedAt   DateTime        @updatedAt
+
+  @@index([date])
+  @@index([rev])
+}
+
+model AttemptAnswer {
+  attemptId  String
+  attempt    PracticeAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId String
+  optionId   String?
+  correct    Boolean
+  flagged    Boolean         @default(false)
+  position   Int             @default(0)
+
+  @@id([attemptId, questionId])
+  @@index([questionId])
+}
+
+model Mistake {
+  questionId String    @id
+  status     String // open | resolved
+  note       String?
+  category   String? // konsep | hitung | baca-soal | waktu | lupa
+  resolvedAt DateTime?
+  retries    Int       @default(0)
+  nextReview DateTime? @db.Date
+  rev        BigInt    @default(0)
+  updatedAt  DateTime  @updatedAt
+
+  @@index([rev])
+}
+
+model Flashcard {
+  id        String   @id // personal cards only; built-in decks ship with the app
+  deck      String
+  front     String
+  back      String
+  example   String?
+  tag       String?
+  createdAt DateTime
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model FlashcardState {
+  cardId    String    @id
+  due       DateTime  @db.Date
+  interval  Int
+  ease      Float
+  reps      Int
+  lapses    Int
+  last      DateTime? @db.Date
+  rev       BigInt    @default(0)
+  updatedAt DateTime  @updatedAt
+
+  @@index([due])
+  @@index([rev])
+}
+
+model FlashcardReview {
+  id        String   @id
+  cardId    String
+  rating    String // again | hard | good | easy
+  at        DateTime
+  interval  Int
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([cardId])
+  @@index([rev])
+}
+
+model IELTSScore {
+  id         String   @id
+  date       DateTime @db.Date
+  source     String
+  sourceType String // self | practice | official
+  listening  Float?
+  reading    Float?
+  writing    Float?
+  speaking   Float?
+  note       String?
+  rev        BigInt   @default(0)
+  updatedAt  DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model WritingDraft {
+  key       String   @id
+  body      String
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model WritingDraftVersion {
+  id        String   @id
+  draftKey  String
+  body      String
+  words     Int
+  at        DateTime
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([draftKey])
+  @@index([rev])
+}
+
+model InterviewAnswer {
+  key       String   @id // "<set>:<questionId>"
+  body      String
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model Note {
+  key       String   @id // context note attached to a page or lesson
+  body      String
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model QuickNote {
+  id        String   @id
+  body      String
+  pinned    Boolean  @default(false)
+  createdAt DateTime
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model LearningBookmark {
+  id        String   @id
+  title     String
+  route     String
+  createdAt DateTime
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model LessonProgress {
+  key       String   @id // lesson / topic key, e.g. "math:la-vec", "course:eth-aml"
+  mastery   Int // 0 Belum mulai … 4 Menguasai
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model LessonVisit {
+  key       String   @id
+  at        DateTime
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model ProgressCheck {
+  key       String   @id // checklist item, roadmap item, requirement, ...
+  done      Boolean
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model CodingProgress {
+  problemId       String    @id
+  solved          Boolean   @default(false)
+  attempts        Int       @default(0)
+  minutes         Int?
+  solvedAt        DateTime? @db.Date
+  lastRating      String?
+  notes           String?
+  timeComplexity  String?
+  spaceComplexity String?
+  solution        String?
+  rev             BigInt    @default(0)
+  updatedAt       DateTime  @updatedAt
+
+  @@index([rev])
+}
+
+model AcademicCourse {
+  id        String   @id
+  name      String
+  credits   Float
+  grade     String?
+  category  String // prerequisite category (linalg, calculus, probstat, ...)
+  semester  String?
+  syllabus  String?
+  evidence  String?
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model AcademicGap {
+  key       String   @id // prerequisite category
+  status    String // terpenuhi | sebagian | belum
+  plan      String?
+  note      String?
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model Document {
+  key       String    @id
+  name      String?
+  custom    Boolean   @default(false)
+  pathways  String[]
+  status    String // not-prepared | in-progress | ready | submitted | expired
+  issueDate DateTime? @db.Date
+  expiry    DateTime? @db.Date
+  note      String?
+  reference String? // local path or private link — the file itself is never uploaded
+  rev       BigInt    @default(0)
+  updatedAt DateTime  @updatedAt
+
+  @@index([rev])
+}
+
+model Application {
+  id         String             @id
+  name       String
+  pathway    String
+  status     String // interested | preparing | applied | assessment | interview | offer | rejected | archived
+  deadline   DateTime?          @db.Date
+  nextAction String?
+  nextDate   DateTime?          @db.Date
+  url        String?
+  note       String?
+  created    DateTime
+  history    ApplicationEvent[]
+  rev        BigInt             @default(0)
+  updatedAt  DateTime           @updatedAt
+
+  @@index([status])
+  @@index([rev])
+}
+
+model ApplicationEvent {
+  id            Int         @id @default(autoincrement())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  date          DateTime    @db.Date
+  status        String
+  note          String?
+  position      Int
+
+  @@index([applicationId])
+}
+
+model ScholarshipTracking {
+  key       String   @id // scholarship id
+  status    String // belum | menimbang | menyiapkan | mendaftar | selesai
+  note      String?
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model WeeklyReview {
+  key            String   @id // Monday of the week, YYYY-MM-DD
+  hours          Float?
+  energy         Int?
+  wins           String?
+  missed         String?
+  difficult      String?
+  blockers       String?
+  carryOver      String?
+  adjust         String?
+  savedAt        DateTime?
+  rev            BigInt   @default(0)
+  updatedAt      DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model Decision {
+  id         String    @id
+  date       DateTime  @db.Date
+  title      String
+  context    String
+  options    String
+  decision   String
+  reasoning  String
+  revisitOn  DateTime? @db.Date
+  outcome    String?
+  rev        BigInt    @default(0)
+  updatedAt  DateTime  @updatedAt
+
+  @@index([rev])
+}
+
+model SourceCheck {
+  key       String   @id // InformationSource id
+  checkedOn DateTime @db.Date
+  rev       BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([rev])
+}
+
+model RecommendationState {
+  key       String    @id
+  status    String // dismissed | snoozed
+  until     DateTime? @db.Date
+  rev       BigInt    @default(0)
+  updatedAt DateTime  @updatedAt
+
+  @@index([rev])
+}
+
+model Tombstone {
+  resource  String
+  key       String
+  rev       BigInt   @default(0)
+  deletedAt DateTime @default(now())
+
+  @@id([resource, key])
+  @@index([rev])
+}
+
+model BackupMetadata {
+  id            String   @id
+  kind          String // export | import | pre-import
+  schemaVersion Int
+  itemCount     Int
+  note          String?
+  snapshot      Json? // full copy taken right before an import, so it can be undone
+  createdAt     DateTime @default(now())
+}

@@ -1,0 +1,14 @@
+{
+  "command": "dev",
+  "root": "/Users/macbookpro/Project/lastsemsproject",
+  "configFile": null,
+  "mode": "development",
+  "pid": 7584,
+  "startTime": "darwin:Mon Dec 21 10:59:33 2026",
+  "urls": {
+    "local": [
+      "http://localhost:5173/"
+    ],
+    "network": []
+  }
+}
