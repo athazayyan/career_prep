@@ -10,6 +10,7 @@ import { StudyTimer } from './components/StudyTimer'
 import { navigate, setState, toggleBookmark, useRoute, useStore, type PathwayId } from './store'
 import { useTimer } from './timer'
 import { SEARCH_INDEX, type SearchItem } from './searchIndex'
+import { isNotebookKey, notebookPages, noteRoute, noteText } from './notebook'
 import { useSync, type SyncStatus } from './sync'
 import { applyUpdate, installApp, usePwa } from './pwa'
 
@@ -25,7 +26,9 @@ const NAV: NavGroup[] = [
     { path: '/overview', label: 'Overview', icon: LayoutDashboard, el: page(() => import('./pages/Overview')) },
     { path: '/today', label: 'Hari ini', icon: SunMedium, el: page(() => import('./pages/MyDay')) },
     { path: '/planner', label: 'Rencana belajar', icon: CalendarCheck, el: page(() => import('./pages/Planner')) },
+    { path: '/notes', label: 'Catatan', icon: NotebookPen, el: page(() => import('./pages/Notebook')) },
     { path: '/roadmap', label: 'Roadmap', icon: MapIcon, el: page(() => import('./pages/Roadmap')) },
+    { path: '/calendar', label: 'Kalender', icon: CalendarDays, el: page(() => import('./pages/Calendar')) },
   ] },
   { id: 'pathways', label: 'Tujuan karier', items: [
     { path: '/bi', label: 'Bank Indonesia', icon: Landmark, el: page(() => import('./pages/BI')), pathway: 'bi' },
@@ -53,7 +56,6 @@ const NAV: NavGroup[] = [
     { path: '/scholarships', label: 'Scholarships', icon: Award, el: page(() => import('./pages/Scholarships')) },
     { path: '/documents', label: 'Documents', icon: FileCheck, el: page(() => import('./pages/Documents')) },
     { path: '/applications', label: 'Application Tracker', icon: Send, el: page(() => import('./pages/Applications')) },
-    { path: '/calendar', label: 'Important Deadlines', icon: CalendarDays, el: page(() => import('./pages/Calendar')) },
   ] },
   { id: 'insights', label: 'Progres', items: [
     { path: '/analytics', label: 'Progress Analytics', icon: ChartColumn, el: page(() => import('./pages/Analytics')) },
@@ -103,8 +105,9 @@ function Search({ onClose }: { onClose: () => void }) {
     if (!t) return SEARCH_INDEX.filter((x) => x.kind === 'Halaman')
     const words = t.split(/\s+/)
     const match = (s: string) => words.every((w) => s.toLowerCase().includes(w))
-    const own = [
-      ...Object.entries(notes).filter(([, v]) => v && match(v)).map(([k, v]) => ({ kind: 'Catatan', title: v.slice(0, 90), route: routeForKey(k), sub: k })),
+    const own: SearchItem[] = [
+      ...notebookPages(notes).filter((note) => match(`${note.title} ${noteText(notes, note.id)}`)).map((note) => ({ kind: 'Catatan', title: note.title.trim() || 'Catatan tanpa judul', route: noteRoute(note.id) })),
+      ...Object.entries(notes).filter(([k, v]) => !isNotebookKey(k) && v && match(v)).map(([k, v]) => ({ kind: 'Catatan', title: v.slice(0, 90), route: k === 'quick' ? '/today' : routeForKey(k), sub: k })),
       ...Object.entries(texts).filter(([k, v]) => v && v.length > 20 && !k.startsWith('sch-stage') && !k.startsWith('rate-') && match(v)).map(([k, v]) => ({ kind: 'Draf', title: v.slice(0, 90), route: routeForKey(k), sub: k })),
     ]
     const hits = [...SEARCH_INDEX, ...studyIndex].filter((x) => match(`${x.title} ${x.sub ?? ''} ${x.kind}`))
@@ -148,7 +151,7 @@ function SidePanel({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<'timer' | 'notes' | 'bookmarks'>('timer')
   const bookmarks = useStore((s) => s.bookmarks)
   const notes = useStore((s) => s.notes)
-  const filled = Object.entries(notes).filter(([k, v]) => v.trim() && k !== 'quick')
+  const filled = Object.entries(notes).filter(([k, v]) => v.trim() && k !== 'quick' && !isNotebookKey(k))
   return (
     <>
       <div className="overlay" onClick={onClose} />
@@ -166,6 +169,7 @@ function SidePanel({ onClose }: { onClose: () => void }) {
           {tab === 'notes' && (
             <div className="stack">
               <div><b className="small">Catatan cepat</b><NotesBox id="quick" placeholder="Ide, to-do singkat, link penting…" /></div>
+              <a href="#/notes" onClick={onClose}>Buka buku catatan</a>
               <b className="small">Catatan per halaman ({filled.length})</b>
               {filled.length === 0 && <p className="small muted">Belum ada. Setiap halaman memiliki kotak catatan sendiri.</p>}
               {filled.map(([k, v]) => (
@@ -351,7 +355,7 @@ export default function App() {
             )
           })}
         </div>
-        <div className="sidebar-foot"><button className="sidebar-search" onClick={() => { setMenu(false); setSearch(true) }}><SearchIcon size={17} /><span>Cari apa saja</span><kbd>⌘K</kbd></button><span className="sidebar-note">Satu langkah setiap hari.</span></div>
+        <div className="sidebar-foot"><button className="sidebar-search" onClick={() => { setMenu(false); setSearch(true) }}><SearchIcon size={17} /><span>Cari apa saja</span><kbd>⌘K</kbd></button></div>
       </nav>
       <div className="main">
         <header className="topbar">

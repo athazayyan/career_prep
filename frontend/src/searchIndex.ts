@@ -1,7 +1,7 @@
 import { MATH_TOPICS, qMath } from './data/math'
 import { LC_TOPICS, qLC } from './data/leetcode'
 import { COURSES } from './data/courses'
-import { SCHOLARSHIPS } from './data/scholarships'
+import { ALTERNATIVE_SCHOLARSHIPS, SCHOLARSHIPS } from './data/scholarships'
 import { ALL_QUESTIONS } from './data/questions'
 import { WEEKS } from './data/roadmap'
 
@@ -11,6 +11,7 @@ const PAGES: SearchItem[] = [
   { kind: 'Halaman', title: 'Overview', route: '/overview', sub: 'ringkasan hari ini, KPI, tenggat, readiness' },
   { kind: 'Halaman', title: 'My Day', route: '/today', sub: 'timeline blok belajar, sesi fokus, tugas hari ini' },
   { kind: 'Halaman', title: 'Study Planner', route: '/planner', sub: 'tugas, timer, pomodoro' },
+  { kind: 'Halaman', title: 'Catatan', route: '/notes', sub: 'teks, tulisan tangan, kategori' },
   { kind: 'Halaman', title: 'Roadmap 90 Hari', route: '/roadmap', sub: 'target mingguan, jadwal harian 2/4/6 jam, catch-up' },
   { kind: 'Halaman', title: 'Bank Indonesia (PCPM)', route: '/bi', sub: 'syarat, timeline, materi, tryout, wawancara, kasus' },
   { kind: 'Halaman', title: 'OJK (PCAM)', route: '/ojk', sub: 'syarat, tahapan, materi, tryout, wawancara' },
@@ -31,7 +32,7 @@ const PAGES: SearchItem[] = [
   { kind: 'Halaman', title: 'Scholarships', route: '/scholarships', sub: 'LPDP, ESOP, UMSS' },
   { kind: 'Halaman', title: 'Documents', route: '/documents', sub: 'status & kedaluwarsa dokumen' },
   { kind: 'Halaman', title: 'Application Tracker', route: '/applications', sub: 'status lamaran, tenggat, aksi berikutnya' },
-  { kind: 'Halaman', title: 'Important Deadlines', route: '/calendar', sub: 'kalender gabungan, ekspor .ics' },
+  { kind: 'Halaman', title: 'Kalender', route: '/calendar', sub: 'agenda, planning, roadmap, tenggat, ekspor .ics' },
   { kind: 'Halaman', title: 'Progress Analytics', route: '/analytics', sub: 'grafik jam, skor, topik lemah' },
   { kind: 'Halaman', title: 'Weekly Review', route: '/review', sub: 'evaluasi mingguan' },
   { kind: 'Halaman', title: 'Readiness Assessment', route: '/readiness', sub: 'kesiapan per jalur, kompetensi bersama' },
@@ -73,6 +74,7 @@ export const SEARCH_INDEX: SearchItem[] = [
   ...MATH_TOPICS.map((t) => ({ kind: 'Math', title: t.title, route: '/math', sub: t.area })),
   ...LC_TOPICS.map((t) => ({ kind: 'LeetCode', title: t.title, route: '/leetcode', sub: t.problems.map((p) => p.title).join(', ') })),
   ...COURSES.map((c) => ({ kind: `Kuliah ${c.uni}`, title: c.title, route: '/courses', sub: c.official })),
+  ...ALTERNATIVE_SCHOLARSHIPS.map((s) => ({ kind: 'Beasiswa', title: s.name, route: '/scholarships?tab=tidak&program=' + s.id, sub: s.dest })),
   ...SCHOLARSHIPS.map((s) => ({ kind: 'Beasiswa', title: s.name, route: '/scholarships', sub: s.provider })),
   ...[...ALL_QUESTIONS, ...qMath, ...qLC].map((q) => ({ kind: 'Soal', title: q.prompt.slice(0, 110), route: q.bank === 'math' ? '/math?tab=quiz' : q.bank === 'lc' ? '/leetcode?tab=quiz' : '/tryout', sub: `${q.bank} · ${q.topic}` })),
 ]

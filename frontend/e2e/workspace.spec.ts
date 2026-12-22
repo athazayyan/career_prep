@@ -24,7 +24,7 @@ test('Today agenda CRUD, autosave, timer navigation and theme persistence', asyn
   await expect(page.locator('.daily-tasks')).toContainText('Latihan linear algebra')
   await expect(page.locator('.notes-card textarea')).toHaveValue('Catatan pengujian lokal')
   await page.getByRole('button', { name: 'Ganti tema terang/gelap' }).click()
-  await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await page.locator('.task-copy').click()
   await page.getByLabel('Judul', { exact: true }).fill('Latihan vectors')
   await page.getByRole('button', { name: 'Simpan tugas' }).click()
@@ -62,6 +62,8 @@ test('wire adapter restores typed API records and uploads drafts using the new A
   const now = new Date().toISOString()
   const ops = [
     { ns: 'notes', key: 'quick', value: 'Catatan dari perangkat lain', deleted: false },
+    { ns: 'notes', key: 'notebook:page:remote-note', value: JSON.stringify({ title: 'Kalkulus', date: '2026-12-22', category: '' }), deleted: false },
+    { ns: 'notes', key: 'notebook:text:remote-note', value: 'Ringkasan dari perangkat lain.', deleted: false },
     { ns: 'drafts', key: 'test-writing', value: 'Draf yang tetap tersimpan', deleted: false },
     { ns: 'docs', key: 'cv', value: { status: 'siap', note: 'CV terbaru' }, deleted: false },
     { ns: 'bookmarks', key: 'b1', value: { id: 'b1', title: 'Math', route: '/math', createdAt: now }, deleted: false },
@@ -86,12 +88,17 @@ test('wire adapter restores typed API records and uploads drafts using the new A
   expect(state.attempts[0].wrongIds).toEqual(['q1'])
   await page.locator('.notes-card textarea').fill('Perubahan baru')
   await expect.poll(() => uploads.find((v) => v.ns === 'notes' && v.key === 'quick')?.value).toBe('Perubahan baru')
+  await page.goto('/#/notes?id=remote-note')
+  const notebook = page.getByRole('textbox', { name: 'Isi catatan' })
+  await expect(notebook).toHaveValue('Ringkasan dari perangkat lain.')
+  await notebook.fill('Catatan disunting dari browser.')
+  await expect.poll(() => uploads.find((v) => v.ns === 'notes' && v.key === 'notebook:text:remote-note')?.value).toBe('Catatan disunting dari browser.')
 })
 
 test('desktop sidebar hides completely, remembers the choice, and groups stay manageable', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.today-bento')).toBeVisible()
-  await expect(page.locator('.sidebar .nav-items a:visible')).toHaveCount(3)
+  await expect(page.locator('.sidebar .nav-items a:visible')).toHaveCount(5)
   await expect(page.locator('.today-more')).not.toHaveAttribute('open')
   await expect(page.locator('.activity-card')).toBeHidden()
   await expect(page.locator('body')).toHaveCSS('font-family', /Helvetica/)
@@ -155,4 +162,118 @@ test('finds a study lesson, opens its explanation and keeps completion after ref
   await page.getByRole('combobox', { name: 'Passage', exact: true }).selectOption('1')
   await expect(page.getByRole('heading', { name: /IELTS Academic Reading practice/ })).toBeVisible()
   await expect(page.getByText('5 soal di bank · 5 cocok filter')).toBeVisible()
+})
+
+test('calendar picks an agenda date and pre-fills new tasks', async ({ page }) => {
+  await page.goto('/#/today')
+  const calendar = page.getByRole('region', { name: 'Kalender mingguan' })
+  const selected = calendar.locator('button[aria-pressed="true"] time')
+  const today = await selected.getAttribute('datetime')
+  await calendar.getByRole('button', { name: 'Minggu berikutnya' }).click()
+  const nextWeek = await selected.getAttribute('datetime')
+  expect(nextWeek).not.toBe(today)
+  await page.getByRole('button', { name: 'Tambah tugas', exact: true }).click()
+  await expect(page.getByLabel('Tanggal', { exact: true })).toHaveValue(nextWeek!)
+  await page.getByLabel('Judul', { exact: true }).fill('Agenda minggu depan')
+  await page.getByRole('button', { name: 'Simpan tugas' }).click()
+  await expect(page.locator('.daily-tasks')).toContainText('Agenda minggu depan')
+  await calendar.getByRole('button', { name: 'Hari ini', exact: true }).click()
+  await expect(selected).toHaveAttribute('datetime', today!)
+  await expect(page.locator('.daily-tasks')).toHaveCount(0)
+})
+
+test('notebook keeps both text and pen strokes with a custom category', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 })
+  await page.goto('/#/notes')
+  await page.getByRole('button', { name: 'Catatan baru' }).click()
+  await page.getByRole('textbox', { name: 'Judul catatan' }).fill('Turunan fungsi')
+  await page.getByRole('textbox', { name: 'Isi catatan' }).fill('Turunan mengukur laju perubahan.')
+  await page.getByRole('combobox', { name: 'Kategori', exact: true }).selectOption('+')
+  await page.getByRole('textbox', { name: 'Nama kategori' }).fill('Kalkulus')
+  await page.getByRole('button', { name: 'Simpan kategori' }).click()
+  await expect(page.getByRole('combobox', { name: 'Kategori', exact: true }).locator('option:checked')).toHaveText('Kalkulus')
+
+  await page.getByRole('button', { name: 'Tulis tangan' }).click()
+  const paper = page.getByLabel('Kertas tulis tangan')
+  await paper.scrollIntoViewIfNeeded()
+  const box = (await paper.boundingBox())!
+  const client = await page.context().newCDPSession(page)
+  const x = box.x + 40
+  const y = box.y + 40
+  await client.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1, force: .4, pointerType: 'pen' })
+  await client.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 68, y: y + 30, buttons: 1, force: .7, pointerType: 'pen' })
+  await client.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x + 68, y: y + 30, button: 'left', clickCount: 1, pointerType: 'pen' })
+  const hasInk = () => paper.evaluate((canvas: HTMLCanvasElement) => {
+    const { width, height } = canvas
+    const pixels = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
+    return pixels.some((value, i) => i % 4 === 3 && value > 0)
+  })
+  await expect.poll(hasInk).toBe(true)
+  await page.reload()
+  await expect(page.getByRole('textbox', { name: 'Isi catatan' })).toHaveValue('Turunan mengukur laju perubahan.')
+  await page.getByRole('button', { name: 'Tulis tangan' }).click()
+  await expect.poll(hasInk).toBe(true)
+  await page.getByRole('button', { name: 'Urungkan goresan' }).click()
+  await expect.poll(hasInk).toBe(false)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('link', { name: 'Daftar catatan' }).click()
+  await page.getByRole('combobox', { name: 'Filter kategori' }).selectOption({ label: 'Tanpa kategori' })
+  await expect(page.getByRole('link', { name: /Turunan fungsi/ })).toHaveCount(0)
+  await page.getByRole('combobox', { name: 'Filter kategori' }).selectOption({ label: 'Kalkulus' })
+  await expect(page.getByRole('link', { name: /Turunan fungsi/ })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
+})
+
+test('roadmap calendar shares plans, changes and completion with the main calendar', async ({ page }) => {
+  await page.goto('/#/roadmap?tab=kalender&date=2026-12-21')
+  const target = 'Diagnostik IELTS lengkap (L, R, W, S) & catat skor awal'
+  const selected = page.getByRole('region', { name: 'Agenda tanggal terpilih' })
+  await expect(selected).toContainText('Diagnostik & fondasi')
+  await selected.getByRole('checkbox', { name: target, exact: true }).check()
+  await expect(selected).toContainText('1/5 target selesai')
+  await selected.getByRole('button', { name: 'Jadwalkan ' + target, exact: true }).click()
+  await expect(page.getByRole('textbox', { name: 'Judul', exact: true })).toHaveValue(target)
+  await page.getByLabel('Tanggal', { exact: true }).last().fill('2026-12-23')
+  await page.getByRole('button', { name: 'Simpan tugas' }).click()
+  await expect(selected.getByRole('button', { name: target, exact: true })).toBeVisible()
+  await page.goto('/#/calendar?date=2026-12-23')
+  await selected.getByRole('checkbox', { name: 'Selesaikan ' + target, exact: true }).check()
+  await page.reload()
+  await expect(selected.getByRole('checkbox', { name: 'Selesaikan ' + target, exact: true })).toBeChecked()
+  await selected.getByRole('button', { name: target, exact: true }).click()
+  await page.getByLabel('Catatan (opsional)').fill('Mulai dari bagian Reading')
+  await page.getByRole('button', { name: 'Simpan tugas' }).click()
+  await expect(selected).toContainText('Mulai dari bagian Reading')
+  await page.goto('/#/planner')
+  await page.getByRole('button', { name: 'Selesai', exact: true }).click()
+  await expect(page.locator('.checklist')).toContainText(target)
+})
+
+test('scholarship details include verified dates and can prefill a calendar plan', async ({ page }) => {
+  await page.goto('/#/calendar?date=2027-02-15')
+  const selected = page.getByRole('region', { name: 'Agenda tanggal terpilih' })
+  await expect(selected).toContainText('23.59 WIB')
+  await selected.getByRole('link', { name: 'Pendaftaran Fulbright Master’s Degree Scholarship' }).click()
+  await page.getByRole('link', { name: 'Rencanakan di kalender' }).click()
+  await expect(page.getByRole('textbox', { name: 'Judul', exact: true })).toHaveValue('Persiapan Fulbright Master’s Degree Scholarship')
+  await page.getByLabel('Tanggal', { exact: true }).fill('2027-01-15')
+  await page.getByRole('button', { name: 'Simpan tugas' }).click()
+  await expect(page).toHaveURL(/calendar\?date=2027-01-15/)
+  await page.reload()
+  await expect(selected.getByRole('button', { name: 'Persiapan Fulbright Master’s Degree Scholarship' })).toBeVisible()
+})
+
+test('every math topic renders display equations and selectable Python code', async ({ page }) => {
+  await page.goto('/#/math')
+  const select = page.locator('.doc-select')
+  await expect(select).toBeVisible()
+  const ids = await select.locator('option').evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value))
+  expect(ids.length).toBeGreaterThan(10)
+  for (const id of ids) {
+    await select.selectOption(id)
+    await expect(page.locator('.formula-sheet .katex').first(), id).toBeVisible()
+    await expect(page.locator('#numpy pre code').first()).toBeVisible()
+  }
+  await expect(page.locator('#numpy .hljs-keyword').first()).toBeVisible()
 })

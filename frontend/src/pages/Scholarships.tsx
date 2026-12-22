@@ -2,28 +2,35 @@ import { StudyModule } from '../components/StudyModule'
 import { CAREER_STUDY } from '../data/study/career'
 import { useState } from 'react'
 import { Acc, Card, Checklist, DraftBox, K, KindLegend, NotesBox, PageHead, PriorityBadge, Sources, Tabs, useTab } from '../components/ui'
-import { EXCLUDED, LPDP_PREP, SCHOLARSHIPS, type SchStatus, type Scholarship } from '../data/scholarships'
-import { setText, useStore } from '../store'
+import { ALTERNATIVE_SCHOLARSHIPS, EXCLUDED, LPDP_PREP, SCHOLARSHIPS, type SchStatus, type Scholarship } from '../data/scholarships'
+import { setText, todayISO, useRoute, useStore } from '../store'
 
 const STATUS_LABEL: Record<SchStatus, string> = {
   buka: 'Sedang dibuka',
+  'akan-dibuka': 'Akan dibuka',
   tutup: 'Tutup (siklus ini)',
   'belum-diumumkan': 'Belum diumumkan',
   'perlu-verifikasi': 'Perlu verifikasi',
   berkelanjutan: 'Berkelanjutan / ikut aplikasi',
 }
 const STATUS_CLS: Record<SchStatus, string> = {
-  buka: 'b-resmi', tutup: 'b-rendah', 'belum-diumumkan': 'b-perkiraan', 'perlu-verifikasi': 'b-tinggi', berkelanjutan: 'b-rekomendasi',
+  buka: 'b-resmi',
+  'akan-dibuka': 'b-rekomendasi', tutup: 'b-rendah', 'belum-diumumkan': 'b-perkiraan', 'perlu-verifikasi': 'b-tinggi', berkelanjutan: 'b-rekomendasi',
 }
 
 const MY_STAGES = ['—', 'Riset', 'Menyiapkan dokumen', 'Sudah daftar', 'Menunggu hasil', 'Diterima', 'Tidak lolos', 'Tidak relevan']
 
-function SchCard({ s }: { s: Scholarship }) {
+function SchCard({ s, open }: { s: Omit<Scholarship, 'dest'> & { dest: string; deadline?: { date: string; opens?: string } }; open?: boolean }) {
+  const date = todayISO()
+  let status = s.status
+  if (s.deadline && date > s.deadline.date) status = 'tutup'
+  else if (s.deadline?.opens && date >= s.deadline.opens) status = 'buka'
   const mine = useStore((st) => st.texts[`sch-stage-${s.id}`] ?? '—')
   return (
     <Acc
+      open={open}
       title={<span><b>{s.name}</b> <span className="tiny muted">· {s.provider}</span></span>}
-      right={<span className="row" style={{ gap: 4 }}><span className="tag">{s.dest}</span><PriorityBadge p={s.priority} /><span className={`badge ${STATUS_CLS[s.status]}`}>{STATUS_LABEL[s.status]}</span></span>}
+      right={<span className="row" style={{ gap: 4 }}><span className="tag">{s.dest}</span><PriorityBadge p={s.priority} /><span className={`badge ${STATUS_CLS[status]}`}>{STATUS_LABEL[status]}</span></span>}
     >
       <div className="row small mb" style={{ gap: 6 }}>
         Tingkat verifikasi: <K k={s.verified} />
@@ -40,12 +47,16 @@ function SchCard({ s }: { s: Scholarship }) {
           <tr><th>Syarat utama</th><td><ul style={{ margin: 0 }}>{s.eligibility.map((e) => <li key={e}>{e}</li>)}</ul></td></tr>
           <tr><th>Dokumen</th><td><ul style={{ margin: 0 }}>{s.docs.map((e) => <li key={e}>{e}</li>)}</ul></td></tr>
           <tr><th>Jadwal & status</th><td>{s.timeline}</td></tr>
-          <tr><th>Kecocokan untuk Anda</th><td><K k="rekomendasi">Analisis</K> {s.fit}</td></tr>
+          <tr><th>Tujuan studi</th><td><K k="rekomendasi">Analisis</K> {s.fit}</td></tr>
         </tbody>
       </table>
       <h4>Langkah berikutnya</h4>
       <Checklist prefix={`sch-${s.id}`} items={s.action.map((a, i) => ({ id: `a${i}`, label: a }))} showProgress={false} />
       {s.src.length > 0 ? <Sources items={s.src} /> : <p className="small muted mt">Belum ada sumber resmi yang terverifikasi. Jangan bertindak berdasarkan entri ini sebelum dicek.</p>}
+      <div className="row mb">
+        <a className="btn" href={`#/calendar?rencana=${encodeURIComponent('Persiapan ' + s.name)}${s.deadline ? '&date=' + s.deadline.date : ''}`}>Rencanakan di kalender</a>
+        {s.deadline && <a className="small" href={`#/calendar?date=${s.deadline.date}`}>Lihat tenggat</a>}
+      </div>
       <NotesBox id={`sch-${s.id}`} placeholder="Catatan: kontak, tautan pedoman, deadline yang Anda temukan…" />
     </Acc>
   )
@@ -53,6 +64,8 @@ function SchCard({ s }: { s: Scholarship }) {
 
 export default function ScholarshipsPage() {
   const [tab, setTab] = useTab<'daftar' | 'lpdp' | 'strategi' | 'tidak'>('daftar')
+  const route = useRoute()
+  const program = new URLSearchParams(route.split('?')[1]).get('program')
   const [dest, setDest] = useState<'all' | 'ETH' | 'UM' | 'Umum'>('all')
   const [prio, setPrio] = useState<'all' | 'tinggi' | 'sedang' | 'rendah'>('all')
   const [q, setQ] = useState('')
@@ -64,13 +77,13 @@ export default function ScholarshipsPage() {
 
   return (
     <div>
-      <PageHead id="scholarships" title="Scholarships" sub="Beasiswa yang relevan untuk ETH dan UM, dengan status verifikasi. Daftar sengaja tidak diisi beasiswa yang tidak relevan; lihat tab 'Tidak relevan' untuk alasannya." />
+      <PageHead id="scholarships" title="Scholarships" sub="Panduan pendanaan untuk ETH, UM, dan pilihan magister di negara lain." />
       <KindLegend />
-      <StudyModule module={CAREER_STUDY.scholarships} />
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'daftar', label: `Daftar (${SCHOLARSHIPS.length})` }, { id: 'lpdp', label: 'Persiapan LPDP' }, { id: 'strategi', label: 'Strategi pendanaan' }, { id: 'tidak', label: 'Tidak relevan' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'daftar', label: `Daftar (${SCHOLARSHIPS.length})` }, { id: 'lpdp', label: 'Persiapan LPDP' }, { id: 'strategi', label: 'Strategi pendanaan' }, { id: 'tidak', label: 'Alternatif S2' }]} />
 
       {tab === 'daftar' && (
         <div className="stack">
+          <StudyModule module={CAREER_STUDY.scholarships} />
           <div className="callout warn">Banyak program belum mengumumkan siklus 2027/2028. Entri berlabel <b>Perlu verifikasi</b> berasal dari pengetahuan umum atau informasi yang belum dapat dikonfirmasi dari halaman resmi. Selalu buka tautan resmi sebelum menyiapkan dokumen.</div>
           <div className="row">
             <select value={dest} onChange={(e) => setDest(e.target.value as typeof dest)}>
@@ -125,16 +138,19 @@ export default function ScholarshipsPage() {
       )}
 
       {tab === 'tidak' && (
-        <Card title="Dikeluarkan dari daftar (beserta alasan)">
-          <table>
-            <thead><tr><th>Program</th><th>Alasan tidak relevan</th></tr></thead>
-            <tbody>
-              {EXCLUDED.map((e) => (
-                <tr key={e.name}><td>{e.src ? <a href={e.src.url} target="_blank" rel="noreferrer">{e.name}</a> : e.name}</td><td>{e.why}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+        <div className="stack">
+          {ALTERNATIVE_SCHOLARSHIPS.map((s) => <SchCard key={s.id} s={s} open={program === s.id ? true : undefined} />)}
+          <Card title="Program lain yang sering disebut">
+            <table>
+              <thead><tr><th>Program</th><th>Cakupan program</th></tr></thead>
+              <tbody>
+                {EXCLUDED.map((e) => (
+                  <tr key={e.name}><td>{e.src ? <a href={e.src.url} target="_blank" rel="noreferrer">{e.name}</a> : e.name}</td><td>{e.why}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </div>
       )}
     </div>
   )

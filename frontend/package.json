@@ -15,6 +15,7 @@
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@fontsource/geist-mono": "^5.3.1",
+    "highlight.js": "^11.13.0",
     "idb-keyval": "^6.3.0",
     "katex": "^0.19.1",
     "lucide-react": "^1.94.0",

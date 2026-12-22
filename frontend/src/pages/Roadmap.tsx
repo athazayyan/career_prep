@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { CalendarBoard } from '../components/CalendarBoard'
+import { calendarDate } from '../today'
 import { Card, Checklist, K, NotesBox, PageHead, Progress, Tabs, toast, useTab } from '../components/ui'
 import { ALLOC, DAY_TEMPLATES, SUDDEN_PROTOCOL, WEEKS, type Week } from '../data/roadmap'
-import { addDays, daysBetween, fmtDate, setState, todayISO, TRACKS, useStore, type AppState, type WeekEval } from '../store'
+import { addDays, daysBetween, fmtDate, setState, todayISO, TRACKS, useRoute, useStore, type AppState, type WeekEval } from '../store'
 
 export function currentWeek(start: string): number {
   return Math.floor(daysBetween(start, todayISO()) / 7) + 1
@@ -88,13 +90,16 @@ export function WeeklyEval({ week }: { week: number }) {
 }
 
 export default function RoadmapPage() {
-  const [tab, setTab] = useTab<'minggu' | 'harian' | 'evaluasi' | 'catchup' | 'darurat'>('minggu')
+  const [tab, setTab] = useTab<'minggu' | 'kalender' | 'harian' | 'evaluasi' | 'catchup' | 'darurat'>('minggu')
+  const route = useRoute()
   const settings = useStore((s) => s.settings)
   const checks = useStore((s) => s.checks)
   const cw = currentWeek(settings.roadmapStart)
   const cwClamped = Math.min(Math.max(cw, 1), 12)
   const [showAll, setShowAll] = useState(false)
   const mode = settings.hoursMode
+  const calendarDay = calendarDate(new URLSearchParams(route.split('?')[1]).get('date'))
+    ?? (cw >= 1 && cw <= WEEKS.length ? todayISO() : settings.roadmapStart)
 
   const setMode = (m: 2 | 4 | 6) => setState((s) => ({ ...s, settings: { ...s.settings, hoursMode: m } }))
   const setStart = (d: string) => d && setState((s) => ({ ...s, settings: { ...s.settings, roadmapStart: d } }))
@@ -104,30 +109,34 @@ export default function RoadmapPage() {
   const backlog = WEEKS.filter((w) => w.n < cw).flatMap((w) => w.targets.filter((t) => !checks[`rm-w${w.n}:${t.id}`]).map((t) => ({ w, t })))
   const visibleWeeks = showAll ? WEEKS : WEEKS.filter((w) => w.n >= cwClamped - 1 && w.n <= cwClamped + 1)
 
+  const overview = (
+    <div className="grid g3 mb">
+      <Card>
+        <div className="small muted">Status</div>
+        <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{cw < 1 ? `Mulai ${fmtDate(settings.roadmapStart)}` : cw > 12 ? 'Roadmap selesai' : `Minggu ${cw} dari 12`}</div>
+        <Progress value={(totalDone / total) * 100} /><div className="small muted mt num">{totalDone}/{total} target tercapai</div>
+      </Card>
+      <Card>
+        <div className="small muted mb">Mode jam belajar per hari</div>
+        <div className="row">{([2, 4, 6] as const).map((m) => <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{m} jam</button>)}</div>
+        <div className="small muted mt">{ALLOC[mode].reduce((a, b) => a + b.hours, 0)} jam/minggu, 6 hari kerja + 1 hari istirahat</div>
+      </Card>
+      <Card>
+        <label className="small muted">Tanggal mulai roadmap (Senin)
+          <input type="date" value={settings.roadmapStart} onChange={(e) => setStart(e.target.value)} />
+        </label>
+        <div className="small muted mt">Backlog: <b>{backlog.length}</b> target dari minggu lalu</div>
+      </Card>
+    </div>
+  )
+
   return (
     <div>
-      <PageHead id="roadmap" title="Roadmap 90 Hari" sub="12 minggu dengan target terukur per track. Minggu = Senin sampai Minggu; hari Minggu untuk istirahat. Evaluasi mingguan ada di Weekly Review." />
-      <div className="grid g3 mb">
-        <Card>
-          <div className="small muted">Status</div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{cw < 1 ? `Mulai ${fmtDate(settings.roadmapStart)}` : cw > 12 ? 'Roadmap selesai' : `Minggu ${cw} dari 12`}</div>
-          <Progress value={(totalDone / total) * 100} /><div className="small muted mt num">{totalDone}/{total} target tercapai</div>
-        </Card>
-        <Card>
-          <div className="small muted mb">Mode jam belajar per hari</div>
-          <div className="row">{([2, 4, 6] as const).map((m) => <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{m} jam</button>)}</div>
-          <div className="small muted mt">{ALLOC[mode].reduce((a, b) => a + b.hours, 0)} jam/minggu, 6 hari kerja + 1 hari istirahat</div>
-        </Card>
-        <Card>
-          <label className="small muted">Tanggal mulai roadmap (Senin)
-            <input type="date" value={settings.roadmapStart} onChange={(e) => setStart(e.target.value)} />
-          </label>
-          <div className="small muted mt">Backlog: <b>{backlog.length}</b> target dari minggu lalu</div>
-        </Card>
-      </div>
+      <PageHead id="roadmap" title="Roadmap 90 Hari" sub="Atur target mingguan, pilih tanggal belajar, dan pantau progresmu selama 12 minggu." />
+      {tab !== 'kalender' && overview}
 
       <Tabs value={tab} onChange={setTab} tabs={[
-        { id: 'minggu', label: 'Target mingguan' }, { id: 'harian', label: 'Jadwal harian' },
+        { id: 'minggu', label: 'Target mingguan' }, { id: 'kalender', label: 'Kalender' }, { id: 'harian', label: 'Jadwal harian' },
         { id: 'catchup', label: `Catch-up (${backlog.length})` }, { id: 'darurat', label: 'Seleksi mendadak' },
       ]} />
 
@@ -138,6 +147,11 @@ export default function RoadmapPage() {
           {visibleWeeks.map((w) => <WeekCard key={w.n} w={w} start={settings.roadmapStart} current={w.n === cw} />)}
         </div>
       )}
+
+      {tab === 'kalender' && <>
+        <details className="calendar-upcoming"><summary>Pengaturan dan progres roadmap</summary>{overview}</details>
+        <CalendarBoard key={calendarDay} initialDate={calendarDay} roadmap />
+      </>}
 
       {tab === 'harian' && (
         <div className="stack">

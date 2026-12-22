@@ -86,7 +86,7 @@ function TargetsEditor() {
         <span style={{ flex: 1 }} />
         <button className="sm primary" disabled={!dirty} onClick={() => { setSettings({ targets: rows.filter((r) => r.label.trim() && r.date) }); toast('Target disimpan') }}>Simpan target</button>
       </div>
-      <p className="tiny faint">Ubah jenis "perkiraan" menjadi "resmi" hanya setelah ada pengumuman resmi. Target muncul di Overview dan Important Deadlines.</p>
+      <p className="tiny faint">Ubah jenis "perkiraan" menjadi "resmi" hanya setelah ada pengumuman resmi. Target muncul di Overview dan Kalender.</p>
     </div>
   )
 }

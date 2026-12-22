@@ -254,7 +254,7 @@ export const DEFAULT_PRIORITIES: Record<PathwayId, PriorityLetter> = { bi: 'A', 
 export function defaultState(): AppState {
   return {
     version: 2,
-    theme: 'dark',
+    theme: 'light',
     settings: {
       roadmapStart: '2026-12-21',
       hoursMode: 4,
@@ -351,13 +351,19 @@ export function migrate(input: unknown): AppState {
 
 let state: AppState = load()
 const listeners = new Set<() => void>()
+let savedInBrowser = true
 
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify(state))
+    savedInBrowser = true
   } catch {
-    /* storage full or blocked: keep working in memory */
+    savedInBrowser = false
   }
+}
+
+export function useBrowserSaveStatus() {
+  return useSyncExternalStore(subscribe, () => savedInBrowser)
 }
 
 export function getState(): AppState {

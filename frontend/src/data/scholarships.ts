@@ -1,7 +1,7 @@
 import type { Src } from '../components/ui'
 import { CHECKED, S } from './profile'
 
-export type SchStatus = 'buka' | 'tutup' | 'belum-diumumkan' | 'perlu-verifikasi' | 'berkelanjutan'
+export type SchStatus = 'buka' | 'akan-dibuka' | 'tutup' | 'belum-diumumkan' | 'perlu-verifikasi' | 'berkelanjutan'
 export type SchDest = 'ETH' | 'UM' | 'ETH & UM' | 'Umum'
 
 export interface Scholarship {
@@ -195,10 +195,112 @@ export const SCHOLARSHIPS: Scholarship[] = [
 export const EXCLUDED = [
   { name: 'Swiss Government Excellence Scholarships', why: 'Untuk peneliti doktoral/postdoc. Jenjang master tidak didukung (kecuali seni untuk negara tertentu).', src: S.sgES },
   { name: 'Beasiswa Garuda', why: 'Hanya jenjang S1/D4.', src: null },
-  { name: 'Erasmus Mundus', why: 'Program konsorsium Eropa. Tidak membiayai MSc reguler di ETH atau UM.', src: null },
-  { name: 'Chevening', why: 'Hanya untuk universitas di Inggris.', src: null },
-  { name: 'Fulbright', why: 'Hanya untuk universitas di Amerika Serikat.', src: null },
-  { name: 'Australia Awards / MEXT / GKS', why: 'Negara tujuan berbeda dari jalur ETH/UM. Relevan hanya jika rencana S2 berubah.', src: null },
+]
+
+const verified = (label: string, url: string): Src => ({ label, url, checked: '2026-12-22', type: 'resmi' })
+
+export const ALTERNATIVE_SCHOLARSHIPS: (Omit<Scholarship, 'dest'> & { dest: string; deadline?: { date: string; time: string; opens?: string } })[] = [
+  {
+    id: 'erasmus-mundus', name: 'Erasmus Mundus Joint Masters', provider: 'Uni Eropa dan konsorsium perguruan tinggi',
+    dest: 'Konsorsium lintas negara', level: 'S2', priority: 'rendah', status: 'berkelanjutan', verified: 'resmi',
+    coverage: 'Beasiswa penuh tersedia bagi pelamar dengan peringkat terbaik. Cakupannya meliputi biaya partisipasi dan kontribusi untuk biaya perjalanan, visa, serta hidup.',
+    eligibility: [
+      'Pelamar dari Indonesia dapat mendaftar. Kamu perlu gelar S1 atau sedang di tahun terakhir dan akan lulus sebelum program dimulai.',
+      'Setiap konsorsium menentukan jurusan asal, prasyarat mata kuliah, kemampuan bahasa, dan proses seleksinya. Cek program yang kamu pilih.',
+    ],
+    docs: ['Siapkan transkrip dan ijazah atau bukti akan lulus. Cek apakah program juga meminta sertifikat bahasa, surat motivasi, CV, dan referensi.'],
+    timeline: 'Banyak program menerima aplikasi sekitar Oktober hingga Januari. Tanggal dan jalur pengajuan beasiswa ditetapkan oleh konsorsium.',
+    fit: 'Pendanaan melekat pada program magister bersama yang tercantum di katalog. Untuk MSc reguler ETH atau UM, cari pendanaan yang mendukung program tersebut.',
+    action: ['Cari program yang sesuai bidang AI atau Data Science di katalog', 'Bandingkan kampus, mobilitas, syarat bahasa, dan tenggat program pilihan'],
+    src: [verified('Erasmus+ · Panduan dan katalog Joint Masters', 'https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters')],
+  },
+  {
+    id: 'chevening', name: 'Chevening', provider: 'Pemerintah Britania Raya',
+    dest: 'Britania Raya', level: 'S2 terstruktur, 1 tahun', priority: 'rendah', status: 'tutup', verified: 'resmi',
+    coverage: 'Mendukung studi magister penuh waktu di Britania Raya. Cek ketentuan biaya untuk pilihan programmu.',
+    eligibility: [
+      'Warga negara yang memenuhi ketentuan Chevening, termasuk Indonesia, dan bersedia pulang minimal dua tahun setelah masa beasiswa berakhir.',
+      'Sudah menyelesaikan S1 minimal dua tahun sebelum tenggat dan punya sedikitnya 2.800 jam pengalaman setelah menyelesaikan S1. Kerja, magang, dan kegiatan sukarela yang memenuhi ketentuan dapat dihitung.',
+      'Pilih tiga program magister UK yang memenuhi ketentuan. Ajukan admisi ke universitas secara terpisah dan dapatkan minimal satu tawaran tanpa syarat pada tenggat Chevening.',
+    ],
+    docs: ['Siapkan bukti kelulusan, pilihan tiga program, riwayat pengalaman, jawaban esai, dan dua pemberi referensi. Persyaratan bahasa tetap mengikuti kampus.'],
+    timeline: 'Pendaftaran untuk kuliah 2027–2028 ditutup pada Oktober 2026. Tenggat tawaran kampus untuk kandidat siklus itu adalah 8 Juli 2027 pukul 17.00 waktu musim panas UK.',
+    fit: 'Pilihan jika kamu membuka jalur magister di UK. Hitung pengalaman setelah S1 sebelum menyiapkan aplikasi.',
+    action: ['Catat jam pengalaman setelah S1', 'Pilih tiga program UK dan cek tenggat admisi masing-masing'],
+    src: [
+      verified('Chevening · Kelayakan', 'https://www.chevening.org/resource-hub/guidance/eligibility/'),
+      verified('Chevening · Jadwal seleksi', 'https://www.chevening.org/scholarships/application-timeline/'),
+    ],
+  },
+  {
+    id: 'fulbright', name: 'Fulbright Master’s Degree Scholarship', provider: 'AMINEF',
+    dest: 'Amerika Serikat', level: 'S2, 1–2 tahun', priority: 'rendah', status: 'buka', verified: 'resmi',
+    coverage: 'Mendukung biaya kuliah, biaya hidup, asuransi kesehatan, dan perjalanan sesuai ketentuan AMINEF.',
+    eligibility: [
+      'WNI, sudah lulus S1 dengan IPK minimal 3,00 dari 4,00. Cek juga ketentuan domisili dan keadaan yang membuat pelamar tidak memenuhi syarat.',
+      'Ambang bahasa yang dicantumkan AMINEF adalah IELTS 6,5, TOEFL ITP 550, TOEFL iBT 80 pada skala 0–120 atau 4,0 pada skala 1–6, atau Duolingo 125. Cek tabel skor untuk bidang studi yang dituju.',
+      'Tunjukkan pengalaman kepemimpinan atau kontribusi komunitas, kesiapan belajar penuh waktu, dan rencana pulang serta berkarya di Indonesia.',
+    ],
+    docs: ['Study objective, personal statement, contoh tulisan akademik, tiga referensi, CV, KTP/paspor, sertifikat bahasa, serta ijazah dan transkrip dengan terjemahan sesuai petunjuk AMINEF.'],
+    timeline: 'AMINEF mencantumkan tenggat 15 Februari 2027 pukul 23.59 WIB.',
+    deadline: { date: '2027-02-15', time: '23.59 WIB' },
+    fit: 'Pendanaan untuk magister di Amerika Serikat. Siapkan contoh tulisan akademik lebih awal agar ada waktu untuk revisi.',
+    action: ['Cek ambang tes bahasa untuk bidang studimu', 'Susun draf tujuan studi dan hubungi tiga pemberi referensi'],
+    src: [verified('AMINEF · Fulbright Master’s Degree Scholarship', 'https://www.aminef.or.id/grants-for-indonesians/fulbright-programs/scholarship/fulbright-masters-degree-scholarship/')],
+  },
+  {
+    id: 'australia-awards', name: 'Australia Awards Scholarships', provider: 'Australia Awards in Indonesia',
+    dest: 'Australia', level: 'S2 / S3', priority: 'rendah', status: 'akan-dibuka', verified: 'resmi',
+    coverage: 'Untuk studi pascasarjana di institusi Australia yang memenuhi ketentuan. Manfaat dan kegiatan persiapan dijelaskan dalam panduan program.',
+    eligibility: [
+      'Untuk mendaftar S2, pelamar Indonesia harus sudah bergelar S1. Tentukan dulu kategori yang sesuai: Pemerintah Indonesia, Equity Target Groups, atau Non-Target.',
+      'Untuk S2 kategori Pemerintah dan Non-Target, ambang yang tercantum adalah IPK 2,90 dan IELTS 6,0. Untuk Equity Target Groups, IPK 2,75 dan IELTS 4,5. Pilihan TOEFL dan PTE serta masa berlaku hasil tes tertera di panduan.',
+      'Jelaskan hubungan bidang studi dengan pekerjaan atau kontribusi untuk Indonesia. Pilihan program dan kewajiban persiapan mengikuti ketentuan penyelenggara.',
+    ],
+    docs: ['Ijazah/transkrip, bukti bahasa, dan dokumen kategori yang diminta. Jalur magister dengan komponen riset minimal 50% meminta garis besar proposal di formulir.'],
+    timeline: 'Untuk mulai kuliah pada 2028, laman aplikasi mencantumkan 1 Februari sampai 28 April 2027 pukul 11.00 WIB.',
+    deadline: { date: '2027-04-28', time: '11.00 WIB', opens: '2027-02-01' },
+    fit: 'Opsi untuk S2 di Australia melalui skema reguler Australia Awards.',
+    action: ['Cek kategori, ambang tes bahasa, dan masa berlaku sertifikat', 'Pilih program dan jelaskan manfaatnya bagi pekerjaan atau komunitasmu'],
+    src: [
+      verified('Australia Awards Indonesia · Syarat dan kategori', 'https://www.australiaawardsindonesia.org/content/158/12/general?lang=id'),
+      verified('Australia Awards Indonesia · Cara mendaftar', 'https://www.australiaawardsindonesia.org/content/35/12/application-process?lang=en&sub=true'),
+      verified('Australia Awards Indonesia · Tanya jawab pendaftaran', 'https://www.australiaawardsindonesia.org/content/38/12/application-faqs?sub=true'),
+    ],
+  },
+  {
+    id: 'mext', name: 'MEXT Research Students', provider: 'Kedutaan Besar Jepang di Indonesia',
+    dest: 'Jepang', level: 'Research Student menuju S2 / S3', priority: 'rendah', status: 'tutup', verified: 'historis',
+    coverage: 'Siklus 2027 mencantumkan biaya kuliah, tunjangan hidup, dan tiket pesawat sesuai ketentuan.',
+    eligibility: [
+      'Pada jalur kedutaan siklus 2027, pelamar lulusan D4/S1/S2 dengan IPK akhir minimal 3,20 dan bidang studi yang sejalur dengan pendidikan sebelumnya.',
+      'Batas usia siklus tersebut adalah 34 tahun pada 1 April 2027. Contoh sertifikat bahasa yang diterima: IELTS 5,5, TOEFL iBT 72, atau JLPT N2.',
+      'Seleksi awal meliputi pemeriksaan dokumen, tes tulis, dan wawancara. Kandidat yang lolos tahap awal mencari surat penerimaan dari universitas di Jepang. Perpindahan ke program gelar mengikuti seleksi kampus.',
+    ],
+    docs: ['Form aplikasi, Field of Study and Research Plan, ijazah/transkrip, abstrak tugas akhir, rekomendasi, dan bukti bahasa. Ikuti format serta jumlah salinan dari kedutaan.'],
+    timeline: 'Untuk siklus 2027, pendaftaran jalur kedutaan berlangsung 1–22 April 2026. Ambang dan tanggal di atas adalah acuan siklus tersebut.',
+    fit: 'Cocok dipertimbangkan jika ingin menempuh jalur riset di Jepang dan bisa menjelaskan kesinambungan bidang studi.',
+    action: ['Susun pertanyaan riset dan cari laboratorium yang sejalan', 'Cek pengumuman berikutnya untuk batas usia, format dokumen, dan jadwal tes'],
+    src: [verified('Kedutaan Jepang · MEXT Research Students 2027', 'https://www.id.emb-japan.go.jp/itpr_id/sch_rs.html')],
+  },
+  {
+    id: 'gks', name: 'Global Korea Scholarship Graduate (GKS-G)', provider: 'NIIED / Study in Korea',
+    dest: 'Korea Selatan', level: 'S2 / S3', priority: 'rendah', status: 'belum-diumumkan', verified: 'resmi',
+    coverage: 'Program mendukung studi, biaya perjalanan, dan tunjangan sesuai jalur. Beberapa jalur mencakup pelatihan bahasa Korea.',
+    eligibility: [
+      'Pelamar dan kedua orang tua berkewarganegaraan non-Korea. Syarat umum usia di bawah 40 tahun. Cek pengecualian dan tanggal acuannya di pedoman.',
+      'Untuk S2, gunakan gelar S1 sebagai kualifikasi. Ringkasan resmi menetapkan prestasi akademik setidaknya 80% dari program terakhir. Gunakan konversi IPK yang diakui dalam pedoman jika skala transkrip berbeda.',
+      'Bandingkan Embassy Track dengan University Track. Keduanya memiliki pilihan kampus, kuota, cara kirim berkas, dan tenggat yang berbeda.',
+    ],
+    docs: ['Siapkan paspor atau bukti kewarganegaraan dan hubungan keluarga, ijazah/transkrip, rencana studi, serta rekomendasi. Periksa ketentuan legalisasi dan sertifikat bahasa pada jalur pilihanmu.'],
+    timeline: 'Gunakan pengumuman Study in Korea dan kedutaan untuk siklus yang kamu incar. Pengumuman Indonesia 2026 dapat dipakai sebagai contoh alur.',
+    fit: 'Opsi untuk program magister di Korea Selatan. Periksa bahasa pengantar dan daftar kampus yang tersedia pada jalurmu.',
+    action: ['Cek format konversi IPK dari kampus asal', 'Pilih jalur pendaftaran setelah memeriksa kampus dan kuota Indonesia'],
+    src: [
+      verified('Study in Korea · Kelayakan dan jalur GKS', 'https://www.studyinkorea.go.kr/en/plan/scholarship.do?tab=gks-tab1'),
+      verified('Kedutaan Korea di Indonesia · Pengumuman GKS-G 2026', 'https://overseas.mofa.go.kr/id-id/brd/m_2707/view.do?seq=761634'),
+    ],
+  },
 ]
 
 export const LPDP_PREP = {

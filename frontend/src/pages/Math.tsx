@@ -1,11 +1,19 @@
+import { renderToString } from 'katex'
+import 'katex/dist/katex.min.css'
+import './math-lesson.css'
+import { LessonCode } from '../components/LessonCode'
 import { StudyModule } from '../components/StudyModule'
 import { FOUNDATIONS } from '../data/study/foundations'
 import { useState } from 'react'
-import { Card, Code, K, NotesBox, PageHead, Progress, Tabs, useTab } from '../components/ui'
+import { Card, K, NotesBox, PageHead, Progress, Tabs, useTab } from '../components/ui'
 import { DocLayout, MasteryPicker } from '../components/workspace'
 import { AttemptHistory, TryoutBuilder } from '../components/Tryout'
 import { MATH_AREAS, MATH_TOPICS, qMath, type MathProblem } from '../data/math'
 import { MASTERY_LABELS, useStore } from '../store'
+
+function Equation({ tex }: { tex: string }) {
+  return <span className="equation-display" dangerouslySetInnerHTML={{ __html: renderToString(tex, { displayMode: true, trust: false }) }} />
+}
 
 function Steps({ p }: { p: MathProblem }) {
   const [n, setN] = useState(0)
@@ -55,10 +63,14 @@ export default function MathPage() {
             <span className="tag">{MASTERY_LABELS[lvl(topic.id)]}</span>
           </div>
           <section id="intuisi"><h3>Penjelasan intuitif</h3><p>{topic.intuition}</p></section>
-          <section id="rumus"><h3>Rumus kunci</h3><div className="formula">{topic.formulas.join('\n')}</div></section>
-          <section id="contoh"><h3>Contoh perhitungan</h3><p><b>{topic.example.q}</b></p><ol>{topic.example.steps.map((s) => <li key={s}>{s}</li>)}</ol></section>
+          <section id="rumus"><h3>Rumus kunci</h3>
+            <dl className="formula-sheet">{topic.formulas.map(({ label, tex, note }) => <div key={label}>
+              <dt>{label}</dt><dd><Equation tex={tex} />{note && <p>{note}</p>}</dd>
+            </div>)}</dl>
+          </section>
+          <section id="contoh"><h3>Contoh perhitungan</h3><p><b>{topic.example.q}</b></p><ol className="math-example-steps">{topic.example.steps.map((step) => <li key={step}>{step}</li>)}</ol></section>
           <section id="manual"><h3>Latihan manual</h3><p>{topic.manual}</p></section>
-          <section id="numpy"><h3>Latihan Python / NumPy</h3><p className="small">{topic.numpy.task}</p><Code>{topic.numpy.code}</Code><p className="tiny muted">Jalankan di Jupyter/Colab. Ubah parameter dan amati hasilnya.</p></section>
+          <section id="numpy"><h3>Latihan Python / NumPy</h3><p className="small">{topic.numpy.task}</p><LessonCode language="python" code={topic.numpy.code} /><p className="tiny muted">Jalankan di Jupyter/Colab. Ubah parameter dan amati hasilnya.</p></section>
           <section id="soal"><h3>Soal bertingkat <K k="latihan" /></h3>{topic.problems.map((p) => <Steps key={p.q} p={p} />)}</section>
           <section id="mastery">
             <h3>Mastery</h3>

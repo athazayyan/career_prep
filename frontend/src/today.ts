@@ -1,5 +1,6 @@
+import { ALTERNATIVE_SCHOLARSHIPS } from './data/scholarships'
 import { ALLOC, DAY_TEMPLATES, WEEKS } from './data/roadmap'
-import { addDays, daysBetween, parseISO, todayISO, TRACKS, type AppState, type Track } from './store'
+import { addDays, daysBetween, parseISO, todayISO, TRACKS, uid, type AppState, type Task, type Track } from './store'
 import { weakTopics } from './progress'
 import { SOURCE_GROUPS } from './data/pathways'
 import { BACKUP_KEY } from './store'
@@ -110,18 +111,52 @@ export function daysSinceExport(): number | null {
   } catch { return null }
 }
 
-export interface AgendaItem { date: string; label: string; kind: 'target' | 'application' | 'task' | 'roadmap' | 'next'; color: string; route: string; sub?: string }
+export function calendarDate(value: string | null) {
+  if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const date = new Date(value + 'T00:00:00Z')
+    if (!Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value) return value
+  }
+}
 
-/** Unified agenda: targets, application deadlines & next actions, planner tasks, roadmap week starts. */
+export function newTask(date: string, title = '', track: Track = 'ielts', minutes = 30): Task {
+  return { id: uid(), title, date, minutes, track, priority: 'sedang', done: false }
+}
+
+export interface AgendaItem {
+  id: string
+  date: string
+  label: string
+  kind: 'target' | 'application' | 'task' | 'roadmap' | 'next'
+  color: string
+  route: string
+  sub?: string
+}
+
+/** Unified agenda: targets, application deadlines and next actions, planner tasks, and roadmap week starts. */
 export function agenda(s: AppState, from: string, to: string): AgendaItem[] {
   const out: AgendaItem[] = []
   const inRange = (d?: string) => !!d && d >= from && d <= to
-  for (const t of s.settings.targets) if (inRange(t.date)) out.push({ date: t.date, label: t.label, kind: 'target', color: t.kind === 'resmi' ? 'var(--good)' : t.kind === 'perkiraan' ? 'var(--warn)' : 'var(--accent)', route: '/settings/goals', sub: t.kind })
-  for (const a of s.applications) {
-    if (inRange(a.deadline)) out.push({ date: a.deadline!, label: `Tenggat: ${a.name}`, kind: 'application', color: 'var(--bad)', route: '/applications' })
-    if (inRange(a.nextDate) && a.nextAction) out.push({ date: a.nextDate!, label: `${a.nextAction} (${a.name})`, kind: 'next', color: 'var(--t-ojk)', route: '/applications' })
+  for (const t of s.settings.targets) {
+    if (inRange(t.date)) out.push({ id: t.id, date: t.date, label: t.label, kind: 'target', color: t.kind === 'resmi' ? 'var(--good)' : t.kind === 'perkiraan' ? 'var(--warn)' : 'var(--accent)', route: '/settings/goals', sub: t.kind })
   }
-  for (const t of s.tasks) if (inRange(t.date)) out.push({ date: t.date, label: t.title, kind: 'task', color: `var(--t-${t.track})`, route: '/planner', sub: t.done ? 'selesai' : `${t.minutes} mnt` })
-  for (const w of WEEKS) { const d = addDays(s.settings.roadmapStart, (w.n - 1) * 7); if (inRange(d)) out.push({ date: d, label: `Roadmap minggu ${w.n}: ${w.theme}`, kind: 'roadmap', color: 'var(--text-3)', route: '/roadmap' }) }
+  for (const scholarship of ALTERNATIVE_SCHOLARSHIPS) {
+    const deadline = scholarship.deadline
+    if (deadline && inRange(deadline.date)) out.push({
+      id: `scholarship:${scholarship.id}`, date: deadline.date, label: `Pendaftaran ${scholarship.name}`,
+      kind: 'target', color: 'var(--good)', route: `/scholarships?tab=tidak&program=${scholarship.id}`, sub: `resmi · ${deadline.time}`,
+    })
+  }
+  for (const a of s.applications) {
+    if (inRange(a.deadline)) out.push({ id: a.id, date: a.deadline!, label: `Tenggat: ${a.name}`, kind: 'application', color: 'var(--bad)', route: '/applications' })
+    if (inRange(a.nextDate) && a.nextAction) out.push({ id: a.id, date: a.nextDate!, label: `${a.nextAction} (${a.name})`, kind: 'next', color: 'var(--t-ojk)', route: '/applications' })
+  }
+  for (const t of s.tasks) {
+    if (inRange(t.date)) out.push({ id: t.id, date: t.date, label: t.title, kind: 'task', color: `var(--t-${t.track})`, route: '/planner', sub: t.done ? 'selesai' : `${t.minutes} mnt` })
+  }
+  for (const w of WEEKS) {
+    const d = addDays(s.settings.roadmapStart, (w.n - 1) * 7)
+    const done = w.targets.filter((target) => s.checks[`rm-w${w.n}:${target.id}`]).length
+    if (inRange(d)) out.push({ id: String(w.n), date: d, label: `Minggu ${w.n}: ${w.theme}`, kind: 'roadmap', color: 'var(--info)', route: `/roadmap?tab=kalender&date=${d}`, sub: `${done}/${w.targets.length} target` })
+  }
   return out.sort((a, b) => a.date.localeCompare(b.date))
 }

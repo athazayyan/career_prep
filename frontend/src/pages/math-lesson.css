@@ -1,0 +1,10 @@
+.formula-sheet { display: grid; gap: 9px; margin: 0; }
+.formula-sheet > div { padding: 10px 15px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); min-width: 0; }
+.formula-sheet dt { font-size: 13px; font-weight: 600; }
+.formula-sheet dd { margin: 0; }
+.formula-sheet p { font-size: 13px; color: var(--text-2); margin: 4px 0 2px; }
+.equation-display { display: block; overflow-x: auto; max-width: 100%; padding: 4px 0; }
+.equation-display .katex-display { margin: 5px 0; }
+.equation-display .katex-display > .katex { text-align: left; }
+.math-example-steps { margin: 10px 0; padding-left: 22px; }
+.math-example-steps li { margin-bottom: 6px; }

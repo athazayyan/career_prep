@@ -58,7 +58,7 @@ export default function ApplicationsPage() {
 
   return (
     <div>
-      <PageHead id="applications" title="Application Tracker" sub="Semua lamaran kerja, S2, dan beasiswa dalam satu tabel: status, tenggat, dan aksi berikutnya. Tenggat dan aksi muncul di Important Deadlines dan Overview.">
+      <PageHead id="applications" title="Application Tracker" sub="Semua lamaran kerja, S2, dan beasiswa dalam satu tabel: status, tenggat, dan aksi berikutnya. Tenggat dan aksi muncul di Kalender dan Overview.">
         {!adding && <button className="primary" onClick={() => setAdding({})}><Plus size={15} /> Lamaran baru</button>}
       </PageHead>
 

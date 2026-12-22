@@ -1,0 +1,27 @@
+.lesson-code {
+  --syntax-keyword: #713c95;
+  --syntax-string: #26714e;
+  --syntax-name: #135d8d;
+  --syntax-literal: #945016;
+  margin: 12px 0;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+}
+:root[data-theme='dark'] .lesson-code {
+  --syntax-keyword: #e1b4ff;
+  --syntax-string: #a7e2bd;
+  --syntax-name: #a2ccff;
+  --syntax-literal: #ffd49a;
+}
+.lesson-code figcaption { display: flex; justify-content: space-between; align-items: center; gap: 5px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); font-size: 13px; font-weight: 600; }
+.lesson-code pre { margin: 0; background: transparent; border: 0; border-radius: 0; padding: 12px 15px; font-size: 13px; line-height: 1.65; overflow: auto; tab-size: 4; }
+.lesson-code code { font: inherit; }
+.lesson-code .hljs-keyword { color: var(--syntax-keyword); }
+.lesson-code .hljs-string { color: var(--syntax-string); }
+.lesson-code .hljs-title, .lesson-code .hljs-built_in { color: var(--syntax-name); }
+.lesson-code .hljs-number, .lesson-code .hljs-literal { color: var(--syntax-literal); }
+.lesson-code .hljs-comment { color: var(--text-3); font-style: italic; }
