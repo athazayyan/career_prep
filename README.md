@@ -28,9 +28,9 @@ Jalankan `cd frontend && npx playwright install chromium` sebelum pengujian brow
 
 ## Yang tersedia
 
-- Today: rekomendasi dari data belajar, ilustrasi SVG orisinal, timer, agenda CRUD dengan tanggal/prioritas/durasi/subjek/urutan, aktivitas mingguan, roadmap, tenggat, review, dan catatan.
-- Sidebar: workspace, lima jalur karier, koleksi belajar, latihan, lamaran, analitik, dan pengaturan. Sidebar dapat diciutkan; di mobile dibuka melalui tombol menu.
-- Forest Dark menjadi default. Tema terang tersedia dan pilihan lama tetap dipertahankan. Plus Jakarta Sans dan Geist Mono dilayani dari aset lokal.
+- Today: fokus belajar, timer, agenda CRUD dan catatan tampil lebih dulu. Aktivitas mingguan, roadmap, tenggat, review dan jalur karier berada dalam bagian Ringkasan & target yang dapat dibuka sesuai kebutuhan.
+- Sidebar: workspace, lima jalur karier, koleksi belajar, latihan, lamaran, analitik, dan pengaturan. Sidebar dapat ditutup penuh lewat tombol di kiri atas dan mengingat pilihan browser. Tiga menu harian tampil langsung; menu lain berada dalam kelompok yang dapat dibuka satu per satu. Di mobile sidebar berupa panel geser.
+- Forest Dark menjadi default. Tema terang tersedia dan pilihan lama tetap dipertahankan. Antarmuka menggunakan Helvetica, dengan Helvetica Neue/Arial sebagai fallback sistem; Geist Mono lokal dipakai untuk kode.
 - Timer berbasis timestamp tersimpan di localStorage dan tetap berjalan saat navigasi/refresh. Pilihan stopwatch, Pomodoro, dan pengaturan sesi tersedia. Tombol selesai menyimpan menit aktual, bukan estimasi durasi tugas.
 - Materi dan bank soal lama tetap ada: 78 pelajaran terstruktur, 147 soal, 58 tautan soal coding, 50 pertanyaan wawancara, 15 beasiswa, 45 sumber. Technical Skills yang sebelumnya baru berupa data sekarang memiliki halaman belajar.
 - Catatan dan draf langsung disimpan ke browser. Perubahan diantrekan untuk sinkronisasi; pembaruan saat offline dikirim setelah backend kembali tersedia.

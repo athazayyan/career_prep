@@ -1,3 +1,17 @@
+# Pembaruan antarmuka — 22 Desember 2026
+
+- Font antarmuka Helvetica dengan fallback Helvetica Neue/Arial sistem; font kode tetap monospace lokal.
+- Sidebar dapat ditutup penuh dari toolbar, preferensi desktop tersimpan, dan panel mobile mendukung Escape, fokus keyboard, serta tombol tutup.
+- Tiga menu harian tampil langsung. Kelompok menu lain memakai accordion satu bagian terbuka; seluruh rute dan materi tetap tersedia, termasuk Overview melalui pencarian/tautan lama.
+- Today menampilkan fokus, agenda, timer dan catatan. Aktivitas, tenggat, review dan jalur karier ada di dalam Ringkasan & target yang tertutup saat awal.
+- Halaman materi memakai pemilih topik dan satu kolom baca. Tabel lebar menggulir dalam area sendiri pada layar kecil.
+- Pemeriksaan visual desktop 1512px dan mobile 390px disimpan sebagai `artifacts/quiet-*.png`, termasuk sidebar tersembunyi, panel mobile, tema terang, dan materi matematika.
+- Frontend production build dan enam unit tests dijalankan. Tujuh skenario browser mencakup semua 32 rute, tugas, timer, tema, sinkronisasi format data, accordion, preferensi sidebar, keyboard mobile, dan overflow tabel.
+- Backend tidak diubah dalam pembaruan antarmuka ini. Hasil API/database di bawah merupakan pengujian sesi sebelumnya.
+- Perubahan antarmuka masih lokal; belum dipush atau dideploy ke VPS.
+
+---
+
 # Verifikasi — 21 Desember 2026
 
 ## Dijalankan

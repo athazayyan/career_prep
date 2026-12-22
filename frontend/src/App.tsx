@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentTyp
 import {
   Award, BadgeCheck, BookOpen, Briefcase, CalendarCheck, CalendarDays, ChartColumn, ChevronDown, ClipboardCheck, Cloud, CloudOff,
   CodeXml, DatabaseBackup, Download, FileCheck, Gauge, GraduationCap, Landmark, Languages, Layers, LayoutDashboard, Library,
-  Map as MapIcon, Menu, MessagesSquare, Moon, NotebookPen, PanelLeftClose, PanelLeftOpen, RefreshCw, Scale, School, Search as SearchIcon,
+  Map as MapIcon, Menu, MessagesSquare, Moon, NotebookPen, PanelLeftClose, RefreshCw, Scale, School, Search as SearchIcon,
   Send, ShieldCheck, Sigma, Sun, SunMedium, Target, Timer, TrendingUp, User, X, type LucideIcon,
 } from 'lucide-react'
 import { ToastHost, NotesBox } from './components/ui'
@@ -21,47 +21,47 @@ type NavItem = { path: string; label: string; icon: LucideIcon; el: ComponentTyp
 type NavGroup = { id: string; label: string; items: NavItem[] }
 
 const NAV: NavGroup[] = [
-  { id: 'workspace', label: 'Workspace', items: [
+  { id: 'workspace', label: 'Harian', items: [
     { path: '/overview', label: 'Overview', icon: LayoutDashboard, el: page(() => import('./pages/Overview')) },
-    { path: '/today', label: 'Today', icon: SunMedium, el: page(() => import('./pages/MyDay')) },
-    { path: '/planner', label: 'Study Planner', icon: CalendarCheck, el: page(() => import('./pages/Planner')) },
+    { path: '/today', label: 'Hari ini', icon: SunMedium, el: page(() => import('./pages/MyDay')) },
+    { path: '/planner', label: 'Rencana belajar', icon: CalendarCheck, el: page(() => import('./pages/Planner')) },
     { path: '/roadmap', label: 'Roadmap', icon: MapIcon, el: page(() => import('./pages/Roadmap')) },
   ] },
-  { id: 'pathways', label: 'Career Pathways', items: [
+  { id: 'pathways', label: 'Tujuan karier', items: [
     { path: '/bi', label: 'Bank Indonesia', icon: Landmark, el: page(() => import('./pages/BI')), pathway: 'bi' },
     { path: '/ojk', label: 'OJK', icon: ShieldCheck, el: page(() => import('./pages/OJK')), pathway: 'ojk' },
     { path: '/eth', label: 'ETH Zürich', icon: GraduationCap, el: page(() => import('./pages/ETH')), pathway: 'eth' },
     { path: '/um', label: 'Universiti Malaya', icon: School, el: page(() => import('./pages/UM')), pathway: 'um' },
     { path: '/industry', label: 'Industry Careers', icon: Briefcase, el: page(() => import('./pages/Private')), pathway: 'industry', alias: ['/private'] },
   ] },
-  { id: 'learning', label: 'Learning Center', items: [
+  { id: 'learning', label: 'Belajar', items: [
     { path: '/ielts', label: 'IELTS', icon: Languages, el: page(() => import('./pages/IELTS')) },
     { path: '/math', label: 'Mathematics', icon: Sigma, el: page(() => import('./pages/Math')) },
     { path: '/leetcode', label: 'LeetCode', icon: CodeXml, el: page(() => import('./pages/LeetCode')) },
     { path: '/courses', label: 'Graduate Courses', icon: BookOpen, el: page(() => import('./pages/Courses')) },
     { path: '/technical', label: 'Technical Skills', icon: CodeXml, el: page(() => import('./pages/Technical')) },
-    { path: '/econ', label: 'Financial & Economic Literacy', icon: TrendingUp, el: page(() => import('./pages/Econ')) },
+    { path: '/econ', label: 'Ekonomi & keuangan', icon: TrendingUp, el: page(() => import('./pages/Econ')) },
   ] },
-  { id: 'practice', label: 'Practice Center', items: [
+  { id: 'practice', label: 'Latihan', items: [
     { path: '/tryout', label: 'Tryout', icon: Timer, el: page(() => import('./pages/TryoutCenter')) },
     { path: '/questions', label: 'Question Bank', icon: Library, el: page(() => import('./pages/QuestionBank')) },
     { path: '/flashcards', label: 'Flashcards', icon: Layers, el: page(() => import('./pages/FlashcardsPage')) },
     { path: '/interview', label: 'Interview Practice', icon: MessagesSquare, el: page(() => import('./pages/Interview')) },
     { path: '/mistakes', label: 'Mistake Notebook', icon: NotebookPen, el: page(() => import('./pages/Mistakes')) },
   ] },
-  { id: 'applications', label: 'Application Center', items: [
+  { id: 'applications', label: 'Lamaran & beasiswa', items: [
     { path: '/scholarships', label: 'Scholarships', icon: Award, el: page(() => import('./pages/Scholarships')) },
     { path: '/documents', label: 'Documents', icon: FileCheck, el: page(() => import('./pages/Documents')) },
     { path: '/applications', label: 'Application Tracker', icon: Send, el: page(() => import('./pages/Applications')) },
     { path: '/calendar', label: 'Important Deadlines', icon: CalendarDays, el: page(() => import('./pages/Calendar')) },
   ] },
-  { id: 'insights', label: 'Insights', items: [
+  { id: 'insights', label: 'Progres', items: [
     { path: '/analytics', label: 'Progress Analytics', icon: ChartColumn, el: page(() => import('./pages/Analytics')) },
     { path: '/review', label: 'Weekly Review', icon: ClipboardCheck, el: page(() => import('./pages/Review')) },
     { path: '/readiness', label: 'Readiness Assessment', icon: Gauge, el: page(() => import('./pages/Readiness')) },
     { path: '/journal', label: 'Decision Journal', icon: Scale, el: page(() => import('./pages/Journal')) },
   ] },
-  { id: 'settings', label: 'Settings', items: [
+  { id: 'settings', label: 'Pengaturan', items: [
     { path: '/settings/profile', label: 'Personal Profile', icon: User, el: settingsPage('ProfilePage') },
     { path: '/settings/goals', label: 'Goals & Preferences', icon: Target, el: settingsPage('GoalsPage'), alias: ['/settings'] },
     { path: '/settings/sources', label: 'Sources & Verification', icon: BadgeCheck, el: settingsPage('SourcesPage') },
@@ -69,6 +69,7 @@ const NAV: NavGroup[] = [
   ] },
 ]
 const ALL_ITEMS = NAV.flatMap((g) => g.items)
+const GROUP_ICONS: Record<string, LucideIcon> = { pathways: Target, learning: BookOpen, practice: Layers, applications: Briefcase, insights: ChartColumn, settings: User }
 
 /* ------------------------------------------------------------------ */
 /* Search (⌘K)                                                         */
@@ -261,7 +262,24 @@ export default function App() {
   const [search, setSearch] = useState(false)
   const [panel, setPanel] = useState(false)
   const [collapsed, setCollapsed] = useState(() => readJSON('atha-sidebar-collapsed', false))
-  const [closed, setClosed] = useState<string[]>(() => readJSON('atha-nav-closed', []))
+  const [openGroup, setOpenGroup] = useState<string | null>(() => NAV.find((g) => g.id !== 'workspace' && g.items.some((n) => n.path === raw || n.alias?.includes(raw)))?.id ?? null)
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 900px)').matches)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const sidebarOpen = mobile ? menu : !collapsed
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 900px)')
+    const change = () => { setMobile(query.matches); setMenu(false) }
+    query.addEventListener('change', change)
+    return () => query.removeEventListener('change', change)
+  }, [])
+  useEffect(() => {
+    if (!mobile || !menu) return
+    const previousOverflow = document.body.style.overflow
+    const trigger = menuButton.current
+    document.body.style.overflow = 'hidden'
+    const frame = requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.sidebar-close')?.focus())
+    return () => { cancelAnimationFrame(frame); document.body.style.overflow = previousOverflow; trigger?.focus() }
+  }, [mobile, menu])
 
   const item = ALL_ITEMS.find((n) => n.path === raw || n.alias?.includes(raw))
   const path = item?.path ?? raw
@@ -272,14 +290,14 @@ export default function App() {
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
   useEffect(() => { if (raw === '/') navigate('/today') }, [raw])
   const [prevPath, setPrevPath] = useState(path)
-  if (prevPath !== path) { setPrevPath(path); setMenu(false) }
+  if (prevPath !== path) { setPrevPath(path); setMenu(false); setOpenGroup(NAV.find((g) => g.id !== 'workspace' && g.items.some((n) => n.path === path))?.id ?? null) }
   useEffect(() => { window.scrollTo(0, 0) }, [path])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearch((v) => !v) }
       if (e.key === 'Escape') { setSearch(false); setPanel(false); setMenu(false) }
       if (e.key === 'Tab') {
-        const dialog = document.querySelector<HTMLElement>('.task-modal, .modal, .drawer')
+        const dialog = document.querySelector<HTMLElement>('.task-modal, .modal, .drawer') ?? document.querySelector<HTMLElement>('.sidebar[data-mobile-open="true"]')
         if (!dialog) return
         const focusable = [...dialog.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')].filter((el) => el.getClientRects().length)
         const first = focusable[0], last = focusable.at(-1)
@@ -292,33 +310,34 @@ export default function App() {
   }, [])
   useEffect(() => { document.title = `${item?.label ?? 'Halaman tidak ditemukan'} · ATHA Career Workspace` }, [item])
 
-  const toggleGroup = (id: string) => { const next = closed.includes(id) ? closed.filter((x) => x !== id) : [...closed, id]; setClosed(next); writeJSON('atha-nav-closed', next) }
-  const toggleCollapsed = () => { setCollapsed(!collapsed); writeJSON('atha-sidebar-collapsed', !collapsed) }
-
-
+  const toggleGroup = (id: string) => setOpenGroup((current) => current === id ? null : id)
+  const toggleSidebar = () => { if (mobile) setMenu((v) => !v); else { setCollapsed(!collapsed); writeJSON('atha-sidebar-collapsed', !collapsed) } }
 
   const Page = item?.el
   return (
     <div className={`app ${collapsed ? 'collapsed' : ''}`}>
-      <div className={`scrim ${menu ? 'open' : ''}`} onClick={() => setMenu(false)} />
-      <nav className={`sidebar ${menu ? 'open' : ''}`} aria-label="Menu utama">
+      <a className="skip-link" href="#main-content" onClick={(e) => { e.preventDefault(); document.getElementById('main-content')?.focus() }}>Langsung ke konten</a>
+      {mobile && menu && <button className="scrim open" onClick={() => setMenu(false)} aria-label="Tutup menu" tabIndex={-1} />}
+      <nav id="workspace-sidebar" className={`sidebar ${menu ? 'open' : ''}`} aria-label="Menu utama" aria-hidden={!sidebarOpen} inert={!sidebarOpen} data-mobile-open={mobile && menu ? 'true' : undefined}>
         <div className="brand">
-          <div className="brand-mark">a<span>✳</span></div>
-          <div className="brand-text"><b>atha<span className="brand-dot">.</span></b><small>your next chapter</small></div>
+          <a className="brand-home" href="#/today" aria-label="Atha, kembali ke hari ini"><span className="brand-text"><b>atha<span className="brand-dot">.</span></b><small>Ruang belajarmu</small></span></a>
+          <button className="icon-btn sidebar-close" onClick={() => setMenu(false)} aria-label="Tutup sidebar"><X size={20} /></button>
         </div>
         <div className="sidebar-scroll nav">
           {NAV.map((g) => {
-            const items = g.id === 'pathways' ? [...g.items].sort((a, b) => priorities[a.pathway!].localeCompare(priorities[b.pathway!])) : g.items
-            const isClosed = closed.includes(g.id) && !items.some((i) => i.path === path)
+            const items = g.id === 'pathways' ? [...g.items].sort((a, b) => priorities[a.pathway!].localeCompare(priorities[b.pathway!])) : g.items.filter((n) => n.path !== '/overview')
+            const isClosed = g.id !== 'workspace' && openGroup !== g.id
+            const GroupIcon = GROUP_ICONS[g.id]
+            const hasActivePage = items.some((n) => n.path === path)
             return (
-              <div key={g.id} className={`nav-group ${isClosed ? 'closed' : ''}`}>
-                <button className="nav-group-btn" onClick={() => toggleGroup(g.id)} aria-expanded={!isClosed}><span>{g.label}</span><ChevronDown size={13} /></button>
-                <div className="nav-items">
+              <div key={g.id} className={`nav-group ${isClosed ? 'closed' : ''} ${g.id === 'workspace' ? 'nav-daily' : ''}`}>
+                {g.id === 'workspace' ? <div className="nav-caption">Ruang kerja</div> : <button className={`nav-group-btn ${hasActivePage ? 'has-active-page' : ''}`} onClick={() => toggleGroup(g.id)} aria-expanded={!isClosed} aria-controls={`nav-${g.id}`}>
+                  {GroupIcon && <GroupIcon size={18} strokeWidth={1.7} />}<span>{g.label}</span><ChevronDown size={15} />
+                </button>}
+                <div id={`nav-${g.id}`} className="nav-items" hidden={isClosed}>
                   {items.map((n) => (
-                    <a key={n.path} href={`#${n.path}`} className={path === n.path ? 'active' : ''} aria-current={path === n.path ? 'page' : undefined} title={collapsed ? n.label : undefined}>
-                      <n.icon size={16} strokeWidth={1.8} />
-                      <span>{n.label}</span>
-                      {n.pathway && <em className="prio" title="Prioritas (ubah di header halaman atau Settings → Goals)">{priorities[n.pathway]}</em>}
+                    <a key={n.path} href={`#${n.path}`} className={path === n.path ? 'active' : ''} aria-current={path === n.path ? 'page' : undefined}>
+                      <n.icon size={17} strokeWidth={1.7} /><span>{n.label}</span>
                     </a>
                   ))}
                 </div>
@@ -326,20 +345,13 @@ export default function App() {
             )
           })}
         </div>
-        <div className="sidebar-foot">
-          <div className="sidebar-note"><span className="status-dot" /> A little progress, every day.</div>
-          <button className="icon-btn collapse-btn" onClick={toggleCollapsed} aria-label={collapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar'} title={collapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar'}>
-            {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-          </button>
-        </div>
+        <div className="sidebar-foot"><button className="sidebar-search" onClick={() => { setMenu(false); setSearch(true) }}><SearchIcon size={17} /><span>Cari apa saja</span><kbd>⌘K</kbd></button><span className="sidebar-note">Satu langkah setiap hari.</span></div>
       </nav>
       <div className="main">
         <header className="topbar">
-          <span className="topbar-location hide-sm">My workspace <span>/</span> <b>{item?.label ?? "Today"}</b></span>
-          <button className="menu-btn icon-btn" onClick={() => setMenu(true)} aria-label="Buka menu" aria-expanded={menu}><Menu size={18} /></button>
-          <button className="search-trigger" onClick={() => setSearch(true)}>
-            <SearchIcon size={15} /> <span className="hide-sm">Cari…</span> <span className="kbd hide-sm">⌘K</span>
-          </button>
+          <button ref={menuButton} className="menu-btn icon-btn" onClick={toggleSidebar} aria-label={sidebarOpen ? 'Tutup sidebar' : 'Buka sidebar'} aria-expanded={sidebarOpen} aria-controls="workspace-sidebar" title={sidebarOpen ? 'Tutup sidebar' : 'Buka sidebar'}>{sidebarOpen && !mobile ? <PanelLeftClose size={20} /> : <Menu size={20} />}</button>
+          <span className="topbar-location">{item?.label ?? 'Hari ini'}</span>
+          <button className="search-trigger" onClick={() => setSearch(true)} aria-label="Cari"><SearchIcon size={17} /><span className="hide-sm">Cari</span></button>
           <span style={{ flex: 1 }} />
           <SyncPill />
           <button className={`sm ${timerState.running ? 'on' : 'ghost'}`} onClick={() => setPanel(true)} title="Timer, catatan & bookmark">
@@ -350,10 +362,10 @@ export default function App() {
           </button>
           <ProfileMenu />
         </header>
-        <main className="content">
+        <main id="main-content" className="content" tabIndex={-1}>
           <Suspense fallback={<div className="empty">Memuat…</div>}>
             {Page ? <Page key={path} /> : (
-              <div className="empty">Halaman tidak ditemukan. <a href="#/">Kembali ke Overview</a></div>
+              <div className="empty">Halaman tidak ditemukan. <a href="#/">Kembali ke hari ini</a></div>
             )}
           </Suspense>
         </main>
