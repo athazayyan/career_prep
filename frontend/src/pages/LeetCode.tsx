@@ -1,3 +1,5 @@
+import { StudyModule } from '../components/StudyModule'
+import { FOUNDATIONS } from '../data/study/foundations'
 import { useState } from 'react'
 import { Card, Code, Hints, K, NotesBox, PageHead, Progress, Stat, Tabs, useTab } from '../components/ui'
 import { AttemptHistory, TryoutBuilder } from '../components/Tryout'
@@ -60,6 +62,7 @@ export default function LeetCodePage() {
         <Card><Stat v={due.length} l="Soal jatuh tempo diulang hari ini" /></Card>
         <Card><Stat v={Object.values(lcLog).reduce((a, b) => a + b.attempts, 0)} l="Total percobaan tercatat" /></Card>
       </div>
+      <StudyModule module={FOUNDATIONS.leetcode} />
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: 'roadmap', label: 'Roadmap per topik' },
         { id: 'review', label: `Pengulangan (${due.length})` },

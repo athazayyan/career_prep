@@ -1,3 +1,5 @@
+import { StudyModule } from '../components/StudyModule'
+import { CAREER_STUDY } from '../data/study/career'
 import { CoursePrep } from './Courses'
 import { GroupTabs, PathwayHeader, PathwayOverview, SourceList, useGroupTab, type TabGroup } from '../components/workspace'
 import { pathwayById } from '../data/pathways'
@@ -90,6 +92,7 @@ export default function ETHPage() {
   return (
     <div>
       <PathwayHeader id="eth" />
+      <StudyModule module={CAREER_STUDY.eth} />
       <GroupTabs groups={GROUPS} value={tab} onChange={setTab} />
 
       {tab === 'overview' && <PathwayOverview id="eth"><div className="small"><KindLegend /></div></PathwayOverview>}

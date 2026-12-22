@@ -1,3 +1,5 @@
+import { StudyModule } from '../components/StudyModule'
+import { CAREER_STUDY } from '../data/study/career'
 import { useState } from 'react'
 import { Acc, Card, Checklist, DraftBox, K, KindLegend, NotesBox, PageHead, PriorityBadge, Sources, Tabs, useTab } from '../components/ui'
 import { EXCLUDED, LPDP_PREP, SCHOLARSHIPS, type SchStatus, type Scholarship } from '../data/scholarships'
@@ -64,6 +66,7 @@ export default function ScholarshipsPage() {
     <div>
       <PageHead id="scholarships" title="Scholarships" sub="Beasiswa yang relevan untuk ETH dan UM, dengan status verifikasi. Daftar sengaja tidak diisi beasiswa yang tidak relevan; lihat tab 'Tidak relevan' untuk alasannya." />
       <KindLegend />
+      <StudyModule module={CAREER_STUDY.scholarships} />
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'daftar', label: `Daftar (${SCHOLARSHIPS.length})` }, { id: 'lpdp', label: 'Persiapan LPDP' }, { id: 'strategi', label: 'Strategi pendanaan' }, { id: 'tidak', label: 'Tidak relevan' }]} />
 
       {tab === 'daftar' && (

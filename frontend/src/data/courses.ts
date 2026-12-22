@@ -1,3 +1,4 @@
+import { EXTRA_COURSES } from './study/questions'
 import type { Question } from './types'
 
 export interface CourseRes { label: string; url: string }
@@ -266,4 +267,4 @@ export const COURSES: Course[] = [
   },
 ]
 
-export const qCourses: Question[] = COURSES.flatMap((c) => c.quiz)
+export const qCourses: Question[] = [...COURSES.flatMap((c) => c.quiz), ...EXTRA_COURSES]

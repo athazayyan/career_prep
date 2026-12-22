@@ -1,3 +1,5 @@
+import { StudyModule } from '../components/StudyModule'
+import { CAREER_STUDY } from '../data/study/career'
 import { GroupTabs, PathwayHeader, PathwayOverview, SourceList, useGroupTab, type TabGroup } from '../components/workspace'
 import { pathwayById } from '../data/pathways'
 import { Acc, Card, Checklist, K, KindLegend, NotesBox, Sources } from '../components/ui'
@@ -76,6 +78,7 @@ export default function BIPage() {
   return (
     <div>
       <PathwayHeader id="bi" />
+      <StudyModule module={CAREER_STUDY.bi} />
       <GroupTabs groups={GROUPS} value={tab} onChange={setTab} />
 
       {tab === 'overview' && <PathwayOverview id="bi"><div className="small"><KindLegend /></div></PathwayOverview>}

@@ -1,3 +1,5 @@
+import { StudyModule } from '../components/StudyModule'
+import { CAREER_STUDY } from '../data/study/career'
 import { useState } from 'react'
 import { Card, Checklist, K, NotesBox, PageHead, Progress, Sources, Tabs, useTab } from '../components/ui'
 import { DocLayout, MasteryDots, MasteryPicker } from '../components/workspace'
@@ -92,6 +94,7 @@ export default function CoursesPage() {
   return (
     <div>
       <PageHead id="courses" title="Graduate Courses" sub="Persiapan mata kuliah inti S2 ETH (MI & Data Science) dan UM. Setiap mata kuliah memiliki 10 bagian, dari deskripsi sampai progress tracker." />
+      <StudyModule module={CAREER_STUDY.courses} />
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'daftar', label: 'Mata kuliah' }, { id: 'quiz', label: 'Kuis & riwayat' }, { id: 'urutan', label: 'Urutan belajar' }]} />
 
       {tab === 'daftar' && (

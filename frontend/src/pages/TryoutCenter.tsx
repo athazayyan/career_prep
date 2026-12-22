@@ -1,3 +1,5 @@
+import { StudyModule } from '../components/StudyModule'
+import { CAREER_STUDY } from '../data/study/career'
 import { useState } from 'react'
 import { Card, K, PageHead, Tabs, useTab } from '../components/ui'
 import { AttemptHistory, TryoutBuilder } from '../components/Tryout'
@@ -30,6 +32,7 @@ export default function TryoutCenterPage() {
     <div>
       <PageHead id="tryout" title="Tryout Center" sub="Semua bank soal latihan di satu tempat. Semua soal adalah latihan buatan sendiri; tidak ada soal asli atau bocoran seleksi." />
       <div className="callout warn mb"><K k="latihan" /> Soal disusun mengikuti <b>jenis materi</b> yang disebut pengumuman resmi (mis. Potensi Dasar, Pengetahuan Umum/Kebanksentralan/Bahasa Inggris pada PCPM 41). Format, tingkat kesulitan, dan durasi tes asli dapat berbeda.</div>
+      <StudyModule module={CAREER_STUDY.tryout} />
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'mulai', label: 'Mulai tryout' }, { id: 'ringkas', label: 'Ringkasan semua bank' }, { id: 'kartu', label: 'Flashcard BI/OJK' }]} />
 
       {tab === 'mulai' && (

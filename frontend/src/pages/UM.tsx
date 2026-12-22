@@ -1,3 +1,5 @@
+import { StudyModule } from '../components/StudyModule'
+import { CAREER_STUDY } from '../data/study/career'
 import { GroupTabs, PathwayHeader, PathwayOverview, SourceList, useGroupTab, type TabGroup } from '../components/workspace'
 import { pathwayById } from '../data/pathways'
 import { Card, Checklist, K, KindLegend, NotesBox, Sources } from '../components/ui'
@@ -51,6 +53,7 @@ export default function UMPage() {
   return (
     <div>
       <PathwayHeader id="um" />
+      <StudyModule module={CAREER_STUDY.um} />
       <GroupTabs groups={GROUPS} value={tab} onChange={setTab} />
 
       {tab === 'overview' && <PathwayOverview id="um"><div className="small"><KindLegend /></div></PathwayOverview>}

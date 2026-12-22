@@ -1,3 +1,4 @@
+import { EXTRA_ALGORITHMS } from './study/questions'
 import type { Question } from './types'
 
 export interface LCProblem {
@@ -541,4 +542,5 @@ export const qLC: Question[] = [
   { id: 'lc-q10', bank: 'lc', topic: 'SQL', difficulty: 'medium', prompt: 'Query untuk mendapatkan departemen dengan rata-rata gaji > 10 juta:', options: ['SELECT dept FROM emp WHERE AVG(salary) > 10000000 GROUP BY dept', 'SELECT dept FROM emp GROUP BY dept HAVING AVG(salary) > 10000000', 'SELECT dept, AVG(salary) FROM emp HAVING salary > 10000000', 'SELECT dept FROM emp ORDER BY AVG(salary) > 10000000'], answer: 1, explanation: 'Filter atas hasil agregasi memakai HAVING setelah GROUP BY. WHERE memfilter baris sebelum agregasi dan tidak boleh berisi fungsi agregat.' },
   { id: 'lc-q11', bank: 'lc', topic: 'SQL', difficulty: 'medium', prompt: 'Fungsi window untuk memberi peringkat gaji per departemen tanpa melompati angka saat ada nilai sama:', options: ['ROW_NUMBER()', 'RANK()', 'DENSE_RANK()', 'NTILE()'], answer: 2, explanation: 'DENSE_RANK memberi 1,1,2. RANK memberi 1,1,3. ROW_NUMBER selalu unik 1,2,3. Pakai OVER (PARTITION BY dept ORDER BY salary DESC).' },
   { id: 'lc-q12', bank: 'lc', topic: 'SQL', difficulty: 'easy', prompt: 'LEFT JOIN tabel A ke B mengembalikan…', options: ['Hanya baris yang cocok di kedua tabel', 'Semua baris A, beserta kolom B yang cocok (NULL jika tidak ada)', 'Semua baris B saja', 'Produk Kartesius A × B'], answer: 1, explanation: 'LEFT JOIN mempertahankan semua baris tabel kiri. Kolom dari tabel kanan berisi NULL bila tidak ada pasangan.' },
+  ...EXTRA_ALGORITHMS,
 ]

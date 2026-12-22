@@ -1,3 +1,5 @@
+import { StudyModule } from '../components/StudyModule'
+import { CAREER_STUDY } from '../data/study/career'
 import { GroupTabs, PathwayHeader, PathwayOverview, useGroupTab, type TabGroup } from '../components/workspace'
 import { useState } from 'react'
 import { Acc, Card, Checklist, DraftBox, K, KindLegend, NotesBox, Code } from '../components/ui'
@@ -98,6 +100,7 @@ export default function PrivatePage() {
   return (
     <div>
       <PathwayHeader id="industry" />
+      <StudyModule module={CAREER_STUDY.industry} />
       <GroupTabs groups={GROUPS} value={tab} onChange={setTab} />
 
       {tab === 'overview' && <PathwayOverview id="industry"><div className="small"><KindLegend /></div></PathwayOverview>}

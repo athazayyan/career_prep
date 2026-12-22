@@ -1,3 +1,5 @@
+import { StudyModule } from '../components/StudyModule'
+import { IELTS_STUDY } from '../data/study/ielts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Acc, Card, Checklist, DraftBox, K, NotesBox, PageHead, Sources, Tabs, toast, useTab } from '../components/ui'
 import { CountdownTimer } from '../components/Practice'
@@ -16,20 +18,21 @@ type Tab = 'ringkas' | 'diagnostic' | 'jadwal' | 'listening' | 'reading' | 'writ
 export default function IELTSPage() {
   const [tab, setTab] = useTab<Tab>('ringkas')
   return (
-    <div>
-      <PageHead id="ielts" title="IELTS Academic" sub="Target awal overall 6.5, dengan jalur naik ke 7.0 untuk ETH (C1). Semua teks latihan di halaman ini orisinal. Untuk simulasi penuh, gunakan materi resmi (tautan di bawah)." />
+    <div lang="en">
+      <PageHead id="ielts" title="IELTS Academic" sub="Study all four skills with original lessons and practice. Use an official sample test for a full timed benchmark." />
       <Tabs value={tab} onChange={setTab} tabs={[
-        { id: 'ringkas', label: 'Target & strategi' },
+        { id: 'ringkas', label: 'Overview & targets' },
         { id: 'diagnostic', label: 'Diagnostic' },
-        { id: 'jadwal', label: 'Jadwal latihan' },
+        { id: 'jadwal', label: 'Study plan' },
         { id: 'listening', label: 'Listening' },
         { id: 'reading', label: 'Reading' },
         { id: 'writing', label: 'Writing' },
         { id: 'speaking', label: 'Speaking' },
-        { id: 'vocab', label: 'Vocab & grammar' },
-        { id: 'skor', label: 'Skor & analisis' },
-        { id: 'booking', label: 'Kesiapan booking' },
+        { id: 'vocab', label: 'Vocabulary' },
+        { id: 'skor', label: 'Scores' },
+        { id: 'booking', label: 'Test readiness' },
       ]} />
+      {IELTS_STUDY[tab] && <StudyModule key={tab} module={IELTS_STUDY[tab]} />}
       {tab === 'ringkas' && <Overview />}
       {tab === 'diagnostic' && <Diagnostic />}
       {tab === 'jadwal' && <Schedule />}
@@ -48,20 +51,13 @@ function Overview() {
   const target = useStore((s) => s.settings.ieltsTarget)
   return (
     <div className="stack">
-      <Card title="Kebutuhan skor per tujuan">
-        <table>
-          <thead><tr><th>Tujuan</th><th>Syarat bahasa Inggris</th><th>Status info</th></tr></thead>
-          <tbody>
-            <tr><td>ETH Zurich MSc CS / Data Science</td><td>Level <b>C1</b> wajib dibuktikan <b>sebelum tenggat aplikasi</b>. Sertifikat IELTS/TOEFL berlaku maksimal 2 tahun. Halaman resmi yang terbaca tidak menampilkan angka minimum per tes.</td><td><K k="resmi">C1 & validitas: resmi</K> <K k="perkiraan">Angka 7.0: perkiraan umum (sumber pihak ketiga)</K></td></tr>
-            <tr><td>Universiti Malaya (Master AI / DS / Applied Computing)</td><td>IELTS <b>6.0</b> (atau TOEFL iBT 60, MUET B4.0, PTE 59). IELTS UKVI tidak diterima.</td><td><K k="resmi" /></td></tr>
-            <tr><td>LPDP</td><td>Syarat skor per skema/negara tercantum di Buku Panduan LPDP terbaru (belum dapat diverifikasi dalam pengecekan ini).</td><td><K k="perkiraan">Cek panduan</K></td></tr>
-          </tbody>
-        </table>
-        <Sources items={[S.ethLang, S.ethCs, S.umEntry, S.umFaq, S.lpdpPolicy]} />
+      <Card title="Programme requirements">
+        <p>Use the tracker below for your personal target. When you apply, check the accepted test type, minimum band in each skill, and result validity directly with the programme or scholarship provider.</p>
+        <Sources items={[S.ethLang, S.ethCs, S.umEntry, S.umFaq, S.lpdpPolicy]} title="Official programme and scholarship information" />
       </Card>
-      <Card title={<h2>Target komponen <K k="rekomendasi" /></h2>}>
+      <Card title={<h2>Component targets <K k="rekomendasi" /></h2>}>
         <div className="row mb">
-          <span className="small muted">Target overall aktif:</span>
+          <span className="small muted">Current overall target</span>
           {[6.5, 7.0].map((t) => (
             <button key={t} className={`sm ${target === t ? 'on' : ''}`} onClick={() => setState((s) => ({ ...s, settings: { ...s.settings, ieltsTarget: t } }))}>{t.toFixed(1)}</button>
           ))}
@@ -77,18 +73,17 @@ function Overview() {
           </tbody>
         </table>
         <p className="small muted mt">{TARGET_PROFILES[target.toFixed(1)]?.note}</p>
-        <p className="small"><b>Aturan pembulatan overall:</b> rata-rata 4 komponen dibulatkan ke 0,5 terdekat (x,25 naik ke x,5 dan x,75 naik ke x+1).</p>
+        <p className="small"><b>Overall rounding</b> Average the four components and round to the nearest half band. An average ending in .25 rounds to .5, and .75 rounds to the next whole band.</p>
       </Card>
-      <Card title={<h2>Strategi utama <K k="rekomendasi" /></h2>}>
+      <Card title="Practice priorities">
         <ul>
-          <li><b>Listening & Reading:</b> skor mentah ke band itu objektif, jadi naikkan dengan volume latihan bertimer dan analisis tipe soal yang salah.</li>
-          <li><b>Writing:</b> biasanya komponen terendah. Kuasai struktur (Task 1: overview; Task 2: posisi jelas), latih 2 esai/minggu, dan minta feedback eksternal minimal 2 kali sebelum booking.</li>
-          <li><b>Speaking:</b> rekam diri 3 kali/minggu. Fokus pada kelancaran dan pengembangan jawaban (alasan + contoh), bukan kosakata hafalan.</li>
-          <li>Gunakan materi resmi untuk simulasi penuh. Halaman ini menyediakan latihan orisinal dan alat bantu (timer, rubrik, pencatat skor).</li>
+          <li><b>Listening and Reading.</b> Pick a question type that costs you marks. Track the reason for each error, then try a new example under the same time limit.</li>
+          <li><b>Writing.</b> Practise a clear Task 1 overview and a Task 2 argument that addresses each part of the prompt. Compare revisions against feedback.</li>
+          <li><b>Speaking.</b> Record an answer, listen for one recurring problem, and record it again with one change.</li>
         </ul>
-        <Sources items={[S.ieltsOrg, S.ieltsBC, S.ieltsIdp]} title="Materi & info resmi" />
+        <Sources items={[S.ieltsOrg, S.ieltsBC, S.ieltsIdp]} title="Official practice materials" />
       </Card>
-      <Card title="Catatan IELTS"><NotesBox id="ielts" /></Card>
+      <Card title="IELTS notes"><NotesBox id="ielts" /></Card>
     </div>
   )
 }
@@ -104,20 +99,20 @@ function Diagnostic() {
   }
   return (
     <div className="stack">
-      <div className="callout info small">Diagnostic terbaik adalah <b>satu tes latihan penuh dari materi resmi</b> (Listening + Reading bertimer, Writing 60 menit, Speaking direkam). Mini-tes di aplikasi ini hanya pemanasan dan <b>tidak bisa dikonversi ke band resmi</b>.</div>
-      <Card title="Langkah diagnostic (± 3 jam, satu hari)">
+      <div className="callout info small">Use a full official sample as your baseline. Time Listening and Reading, complete both Writing tasks in 60 minutes, and record Speaking. The short drills here show what to practise next.</div>
+      <Card title="Baseline checklist">
         <Checklist prefix="ielts-diag" items={[
-          { id: '1', label: 'Listening: 1 tes latihan resmi penuh (±30 menit + transfer)', hint: 'Catat skor mentah /40, konversi di bawah' },
-          { id: '2', label: 'Reading Academic: 1 tes penuh 60 menit', hint: 'Catat skor mentah /40 dan tipe soal yang salah' },
-          { id: '3', label: 'Writing: Task 1 (20 menit) + Task 2 (40 menit) di tab Writing', hint: 'Nilai sendiri dengan rubrik, lalu minta penilai eksternal bila memungkinkan' },
-          { id: '4', label: 'Speaking: rekam Part 1 to 3 di tab Speaking', hint: 'Dengarkan ulang, beri band jujur per kriteria' },
-          { id: '5', label: 'Simpan hasil di bawah, lalu buka tab "Skor & analisis"' },
+          { id: '1', label: 'Complete one official Listening sample under timed conditions.', hint: 'Record the raw mark out of 40 and the errors you can explain.' },
+          { id: '2', label: 'Complete one official Academic Reading sample in 60 minutes.', hint: 'Record the raw mark and your weakest question types.' },
+          { id: '3', label: 'Write Task 1 in about 20 minutes and Task 2 in about 40 minutes.', hint: 'Review the criteria. Ask for independent feedback if available.' },
+          { id: '4', label: 'Record practice answers for all three Speaking parts.', hint: 'Listen again and note what makes your answer harder to follow.' },
+          { id: '5', label: 'Simpan hasil di bawah, lalu buka tab "Scores"' },
         ]} />
       </Card>
-      <Card title="Konversi skor mentah (perkiraan)">
+      <Card title="Approximate raw-mark conversion">
         <RawConverter />
       </Card>
-      <Card title="Simpan hasil diagnostic">
+      <Card title="Save your baseline">
         <div className="row">
           <label className="field">Listening<input type="number" step="0.5" min="1" max="9" value={l} onChange={(e) => setL(e.target.value)} style={{ width: 90 }} /></label>
           <label className="field">Reading<input type="number" step="0.5" min="1" max="9" value={r} onChange={(e) => setR(e.target.value)} style={{ width: 90 }} /></label>
@@ -135,42 +130,33 @@ function RawConverter() {
   return (
     <div>
       <div className="row">
-        <label className="field">Skor mentah (0 to 40)<input type="number" min={0} max={40} value={raw} onChange={(e) => setRaw(Number(e.target.value))} style={{ width: 100 }} /></label>
+        <label className="field">Raw mark (0–40)<input type="number" min={0} max={40} value={raw} onChange={(e) => setRaw(Number(e.target.value))} style={{ width: 100 }} /></label>
         <div className="small" style={{ marginTop: 18 }}>Listening ≈ <b>{rawToBand(raw, 'listening')}</b> · Reading Academic ≈ <b>{rawToBand(raw, 'reading')}</b></div>
       </div>
-      <p className="tiny muted mt">Tabel konversi resmi sedikit berbeda antar-tes. Angka ini hanya kisaran umum untuk memantau tren, bukan prediksi band resmi.</p>
+      <p className="tiny muted mt">Raw marks needed for a band can vary between test versions. Use this estimate to track practice trends.</p>
     </div>
   )
 }
 
 function Schedule() {
   const rows = [
-    ['Senin', 'Listening section 1 sampai 2 (30m) + vocab (15m)', 'Writing Task 1 (20m) + review (20m)', 'Reading 1 passage (20m)'],
-    ['Selasa', 'Reading 1 passage + analisis (40m)', 'Speaking Part 1 sampai 2 rekam (20m)', 'Grammar fokus (20m)'],
-    ['Rabu', 'Writing Task 2 (40m) + self-rubric (20m)', 'Listening section 3 sampai 4 (30m)', 'Vocab (15m)'],
-    ['Kamis', 'Reading 2 passage (40m)', 'Speaking Part 3 (20m)', 'Review kesalahan (20m)'],
-    ['Jumat', 'Listening penuh (40m)', 'Writing Task 2 perbaikan (30m)', 'Vocab (15m)'],
-    ['Sabtu', 'Mock: Reading penuh / Listening penuh bergantian (60m)', 'Speaking simulasi penuh (15m)', 'Log skor (10m)'],
-    ['Minggu', 'Istirahat. Opsional: podcast/berita Inggris santai', '', ''],
+    ['Monday', 'Listen to a short exchange once. Check corrections, names, and spelling.', 'Record Part 1 answers, then improve one answer.'],
+    ['Tuesday', 'Read one original passage under a timer. Find evidence for each missed answer.', 'Write a Task 1 overview for a different visual.'],
+    ['Wednesday', 'Write a 40-minute Task 2 response. Check the argument against the prompt.', 'Revise one body paragraph after a break.'],
+    ['Thursday', 'Try a new listening drill on the error type from Monday.', 'Record a Part 2 talk and answer one related Part 3 question.'],
+    ['Friday', 'Review vocabulary inside a new sentence. Try the grammar practice bank.', 'Rewrite a short report using accurate comparisons.'],
+    ['Saturday', 'Take a full official practice section and compare it with your baseline.', 'Record your result and choose one drill for next week.'],
+    ['Sunday', 'Rest or read and listen in English for enjoyment.', ''],
   ]
   return (
-    <div className="stack">
-      <Card title={<h2>Template mingguan (mode 4 jam/hari, IELTS ±70 to 90 menit/hari) <K k="rekomendasi" /></h2>}>
-        <table>
-          <thead><tr><th>Hari</th><th>Blok 1</th><th>Blok 2</th><th>Blok 3</th></tr></thead>
-          <tbody>{rows.map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i} className={i === 0 ? '' : 'small'}>{c}</td>)}</tr>)}</tbody>
-        </table>
-        <p className="small muted mt">Mode 2 jam: ambil Blok 1 saja (±40 menit). Mode 6 jam: tambahkan 1 passage/section ekstra dan Writing ke-3 per minggu. Jadwal terintegrasi ada di Roadmap 90 Hari.</p>
-      </Card>
-      <Card title="Fase 12 minggu">
-        <ul>
-          <li><b>Minggu 1 to 2:</b> diagnostic, kenali format, strategi tipe soal, dan struktur Writing.</li>
-          <li><b>Minggu 3 to 6:</b> latihan per tipe soal + 2 esai/minggu + speaking rutin. Mock penuh setiap 2 minggu.</li>
-          <li><b>Minggu 7 to 9:</b> mock penuh mingguan, perbaikan kelemahan, dan feedback eksternal Writing/Speaking.</li>
-          <li><b>Minggu 10 to 12:</b> evaluasi kesiapan booking, simulasi kondisi ujian, kemudian booking.</li>
-        </ul>
-      </Card>
-    </div>
+    <Card title="A weekly practice plan">
+      <p>Start with the main session. Use the optional exercise if you have time. Spend part of each session checking what went wrong.</p>
+      <table>
+        <thead><tr><th>Day</th><th>Main session</th><th>Optional exercise</th></tr></thead>
+        <tbody>{rows.map(([day, main, extra]) => <tr key={day}><th scope="row">{day}</th><td>{main}</td><td>{extra}</td></tr>)}</tbody>
+      </table>
+      <p className="small muted mt">In weeks 1–2, establish a baseline. Spend the next few weeks on recurring errors, then increase the frequency of full timed practice as the test approaches.</p>
+    </Card>
   )
 }
 
@@ -200,16 +186,16 @@ function Listening() {
   const score = LISTENING_GAPS.filter((g) => g.answers.includes(norm(ans[g.id] ?? ''))).length
   return (
     <div className="stack">
-      <Card title={<h2>Latihan mini: Form completion (gaya Section 2) <K k="latihan" /></h2>}>
-        <p className="small muted">Audio dibacakan oleh text-to-speech browser dari naskah orisinal. Aksen dan intonasinya tidak sama dengan rekaman tes, jadi gunakan untuk melatih fokus dan menulis jawaban sambil mendengar. Di tes asli audio hanya diputar <b>sekali</b>.</p>
-        {!supported && <div className="callout warn small">Browser ini tidak mendukung text-to-speech. Gunakan Chrome/Edge/Safari terbaru.</div>}
+      <Card title={<h2>Form completion practice <K k="latihan" /></h2>}>
+        <p className="small muted">Your browser reads an original script aloud for this drill. The official test plays the recording <b>once</b>.</p>
+        {!supported && <div className="callout warn small">Text-to-speech is unavailable in this browser. You can still read the script and check the prompts.</div>}
         <div className="row mb">
-          <button className="primary" onClick={play} disabled={!supported || playing}>{playing ? 'Memutar…' : plays ? '▶ Putar ulang (latihan)' : '▶ Putar audio'}</button>
+          <button className="primary" onClick={play} disabled={!supported || playing}>{playing ? 'Playing…' : plays ? 'Replay for practice' : 'Play audio'}</button>
           {playing && <button onClick={() => { window.speechSynthesis.cancel(); setPlaying(false) }}>■ Stop</button>}
-          <label className="field">Kecepatan
-            <select value={rate} onChange={(e) => setRate(Number(e.target.value))}><option value={0.85}>0.85×</option><option value={0.95}>0.95×</option><option value={1.05}>1.05× (lebih menantang)</option></select>
+          <label className="field">Speed
+            <select value={rate} onChange={(e) => setRate(Number(e.target.value))}><option value={0.85}>0.85×</option><option value={0.95}>0.95×</option><option value={1.05}>1.05× (faster)</option></select>
           </label>
-          <span className="small muted">Diputar {plays}×</span>
+          <span className="small muted">Played {plays}×</span>
         </div>
         <div className="grid g2">
           {LISTENING_GAPS.map((g, i) => {
@@ -218,48 +204,49 @@ function Listening() {
               <label key={g.id} className="field">
                 <span>{i + 1}. {g.q}</span>
                 <input value={ans[g.id] ?? ''} onChange={(e) => setAns({ ...ans, [g.id]: e.target.value })} style={checked ? { borderColor: ok ? 'var(--good)' : 'var(--bad)' } : undefined} />
-                {checked && !ok && <span className="tiny" style={{ color: 'var(--bad)' }}>Jawaban: {g.answers[0]}</span>}
+                {checked && !ok && <span className="tiny" style={{ color: 'var(--bad)' }}>Answer {g.answers[0]}</span>}
               </label>
             )
           })}
         </div>
         <div className="row mt">
-          <button onClick={() => setChecked(true)}>Periksa</button>
+          <button onClick={() => setChecked(true)}>Check answers</button>
           {checked && <b>{score}/{LISTENING_GAPS.length}</b>}
           <button className="ghost" onClick={() => { setAns({}); setChecked(false); setPlays(0) }}>Reset</button>
-          <button className="ghost" onClick={() => setShowScript(!showScript)}>{showScript ? 'Sembunyikan' : 'Tampilkan'} naskah</button>
+          <button className="ghost" onClick={() => setShowScript(!showScript)}>{showScript ? 'Hide' : 'Show'} script</button>
         </div>
         {showScript && <div className="callout small mt">{LISTENING_SCRIPT}</div>}
       </Card>
-      <Card title="Strategi Listening">
-        <ul>
-          <li>Gunakan waktu membaca soal untuk memprediksi <b>jenis kata</b> (angka, hari, kata benda) di setiap gap.</li>
-          <li>Waspadai <b>distractor</b>: pembicara sering mengoreksi informasi ("…on Thursday, sorry, I mean Friday").</li>
-          <li>Perhatikan batas kata ("NO MORE THAN TWO WORDS AND/OR A NUMBER") dan ejaan. Ejaan salah dihitung salah.</li>
-          <li>Section 3 sampai 4 (akademik) paling menentukan band 7+. Latih dengan podcast/lecture akademik.</li>
-          <li>Setelah latihan, tulis tipe kesalahan: ejaan, distractor, tertinggal, kosakata tidak dikenal.</li>
-        </ul>
-        <Sources items={[S.ieltsBC, S.ieltsIdp]} title="Latihan audio resmi" />
+      <Card title="Review your listening errors">
+        <ol>
+          <li>Listen once and write down what you heard before opening the script.</li>
+          <li>Compare your answer with the line that supplies it. Look for corrections, word endings, and the exact number or name.</li>
+          <li>Identify one error to practise on a fresh recording. Replaying a familiar passage helps with dictation but gives a poor baseline.</li>
+        </ol>
+        <Sources items={[S.ieltsBC, S.ieltsIdp]} title="Official practice audio" />
       </Card>
     </div>
   )
 }
 
 function Reading() {
+  const [passage, setPassage] = useState(0)
+  const sets = useMemo(() => [...new Set(qIeltsReading.map((q) => q.passage))].map((text) => qIeltsReading.filter((q) => q.passage === text)), [])
+  const questions = sets[passage]
   return (
     <div className="stack">
-      <div className="callout small">Passage orisinal (±400 kata) dengan tipe soal True/False/Not Given, matching, dan multiple choice. Target waktu: 15 menit untuk 6 soal. Riwayat tersimpan di bank "ielts-reading".</div>
-      <TryoutBuilder pool={qIeltsReading} bank="ielts-reading" title="IELTS Reading mini" defaultCount={6} secPerQ={150} />
-      <Card title="Strategi Reading Academic (60 menit, 3 passage, 40 soal)">
-        <ul>
-          <li><b>Alokasi:</b> ±17 / 20 / 23 menit (passage makin sulit). Jangan terpaku pada satu soal &gt; 2 menit.</li>
-          <li><b>TRUE/FALSE/NOT GIVEN:</b> FALSE = teks menyatakan kebalikannya. NOT GIVEN = teks tidak membahas. Kata absolut ("only", "all", "never") sering menjadi kunci.</li>
-          <li><b>Matching headings:</b> baca kalimat pertama dan terakhir paragraf, cari ide utama, bukan detail.</li>
-          <li>Jawaban mengikuti urutan teks untuk sebagian besar tipe soal (kecuali matching).</li>
-          <li>Latih parafrase: soal jarang memakai kata yang sama dengan teks.</li>
-        </ul>
+      <Card title="Choose an original reading passage">
+        <label className="field">Passage
+          <select value={passage} onChange={(event) => setPassage(Number(event.target.value))}>
+            <option value={0}>How trees cool cities</option>
+            <option value={1}>Borrowing tools from a library</option>
+            <option value={2}>Planning shade on walking routes</option>
+          </select>
+        </label>
+        <p className="small muted mt">Try one passage at a time. These short drills help you check your method. Use an official sample to practise all 40 questions in 60 minutes.</p>
       </Card>
-      <Card title="Riwayat Reading mini"><AttemptHistory bank="ielts-reading" /></Card>
+      <TryoutBuilder key={passage} pool={questions} bank="ielts-reading" title="IELTS Academic Reading practice" defaultCount={questions.length} secPerQ={120} />
+      <Card title="Reading practice history"><AttemptHistory bank="ielts-reading" /></Card>
     </div>
   )
 }
@@ -281,22 +268,22 @@ function Writing() {
   return (
     <div className="stack">
       <div className="row">
-        <button className={task === 'task1' ? 'on' : ''} onClick={() => { setTask('task1'); setShowModel(false) }}>Task 1 (20 menit, ≥150 kata)</button>
-        <button className={task === 'task2' ? 'on' : ''} onClick={() => { setTask('task2'); setShowModel(false) }}>Task 2 (40 menit, ≥250 kata)</button>
+        <button className={task === 'task1' ? 'on' : ''} onClick={() => { setTask('task1'); setShowModel(false) }}>Task 1 (20 min, ≥150 words)</button>
+        <button className={task === 'task2' ? 'on' : ''} onClick={() => { setTask('task2'); setShowModel(false) }}>Task 2 (40 min, ≥250 words)</button>
       </div>
-      <Card title={<h2>Soal latihan <K k="latihan" /></h2>} right={<CountdownTimer key={task} seconds={task === 'task1' ? 20 * 60 : 40 * 60} />}>
+      <Card title={<h2>Practice prompt <K k="latihan" /></h2>} right={<CountdownTimer key={task} seconds={task === 'task1' ? 20 * 60 : 40 * 60} />}>
         <p>{t.prompt}</p>
         {task === 'task1' && (
           <table style={{ maxWidth: 420 }}>
             <tbody>{WRITING_TASKS.task1.table.map((r, i) => <tr key={i}>{r.map((c, j) => i === 0 ? <th key={j}>{c}</th> : <td key={j} className="num">{c}</td>)}</tr>)}</tbody>
           </table>
         )}
-        <div className="mt"><DraftBox id={draftKey} rows={14} placeholder="Tulis jawaban Anda di sini (tersimpan otomatis)…" /></div>
-        <div className="row small mt"><span className={words < minWords ? 'muted' : ''}>{words} kata {words < minWords ? `(kurang ${minWords - words})` : '✓'}</span></div>
+        <div className="mt"><DraftBox id={draftKey} rows={14} placeholder="Write your answer here. Your draft saves automatically." /></div>
+        <div className="row small mt"><span className={words < minWords ? 'muted' : ''}>{words} words {words < minWords ? `(${minWords - words} below the minimum)` : '✓'}</span></div>
       </Card>
-      <Card title="Self-assessment dengan rubrik (ringkasan band descriptors, parafrase)">
+      <Card title="Writing self-assessment">
         <table>
-          <thead><tr><th>Kriteria</th><th>Band 6 (ringkas)</th><th>Band 7 (ringkas)</th><th>Nilai Anda</th></tr></thead>
+          <thead><tr><th>Kriteria</th><th>Band 6 (summary)</th><th>Band 7 (summary)</th><th>Your rating</th></tr></thead>
           <tbody>
             {WRITING_RUBRIC.map((r) => (
               <tr key={r.id}>
@@ -306,40 +293,31 @@ function Writing() {
             ))}
           </tbody>
         </table>
-        {est && <p className="mt">Estimasi self-assessment: <b>{est}</b> <span className="small muted">(penilaian diri cenderung bias; validasi dengan penilai eksternal).</span></p>}
-        <p className="tiny muted">Band descriptors lengkap tersedia di situs resmi IELTS. Tabel ini parafrase singkat untuk latihan.</p>
+        {est && <p className="mt">Self-assessment estimate <b>{est}</b> <span className="small muted">Compare your estimate with independent feedback.</span></p>}
+        <p className="tiny muted">Use the official IELTS band descriptors when reviewing your work.</p>
         <Sources items={[S.ieltsOrg]} />
       </Card>
-      <Card title="Contoh jawaban (orisinal, ±band 7 target)">
-        <button className="sm" disabled={words < minWords * 0.6} onClick={() => setShowModel(!showModel)}>
-          {showModel ? 'Sembunyikan' : 'Tampilkan contoh'} {words < minWords * 0.6 ? `(tulis ≥${Math.round(minWords * 0.6)} kata dulu)` : ''}
+      <Card title="Original model response">
+        <button className="sm" onClick={() => setShowModel(!showModel)}>
+          {showModel ? 'Hide model' : 'Show model'}
         </button>
         {showModel && <div className="callout mt" style={{ whiteSpace: 'pre-wrap' }}>{t.model}</div>}
         {showModel && (
           <div className="explain small">
             {task === 'task1' ? (
-              <>Perhatikan: (1) parafrase soal di kalimat pertama, (2) <b>overview</b> di paragraf kedua tanpa angka detail, (3) pengelompokan data (turun vs naik), (4) perbandingan dengan "in contrast", "respectively", "percentage points".</>
+              <>Notice how the introduction describes the table. The <b>overview</b> then gives the main pattern, and the detail paragraphs group categories by direction. The figures support a comparison instead of listing every cell in turn.</>
             ) : (
-              <>Perhatikan: (1) posisi jelas di intro ("largely agree … although"), (2) satu ide utama per paragraf + penjelasan + contoh, (3) paragraf konsesi untuk menunjukkan keseimbangan, (4) kesimpulan yang konsisten dengan intro.</>
+              <>The introduction states a qualified position. Each body paragraph develops one reason, and the paragraph on roads acknowledges a limit. The conclusion keeps the same position.</>
             )}
           </div>
         )}
       </Card>
-      <Acc title="Strategi Task 1 & Task 2">
-        <h4>Task 1 (Academic)</h4>
-        <ol className="small">
-          <li>Intro: parafrase soal (1 kalimat).</li>
-          <li>Overview: 2 tren/fitur paling menonjol, <b>tanpa angka</b>. Ini kunci untuk band 7 di Task Achievement.</li>
-          <li>Body 1 sampai 2: kelompokkan data dengan logis, sertakan angka yang dipilih, dan bandingkan.</li>
-          <li>Tanpa opini, tanpa kesimpulan berulang.</li>
-        </ol>
-        <h4>Task 2</h4>
-        <ol className="small">
-          <li>Analisis tipe soal (agree/disagree, discuss both views, problem-solution, advantage-disadvantage, two-part question). Jawab <b>semua bagian</b>.</li>
-          <li>Rencanakan 5 menit: posisi, 2 ide utama, contoh.</li>
-          <li>Intro (parafrase + posisi), 2 sampai 3 body paragraph, kesimpulan.</li>
-          <li>Sisakan 3 menit untuk cek grammar, artikel, dan subject-verb agreement.</li>
-        </ol>
+      <Acc title="A last check before you submit">
+        <ul>
+          <li>Task 1 has an overview, selected figures or stages, and no opinions unsupported by the visual.</li>
+          <li>Task 2 answers every question. Each paragraph develops its main idea, and the end reflects your position.</li>
+          <li>Check figures, articles, verb agreement, and spelling. Fix sentences where the reader might lose the meaning.</li>
+        </ul>
       </Acc>
     </div>
   )
@@ -372,40 +350,40 @@ function Speaking() {
   const stop = () => { rec?.stop(); setRec(null) }
   return (
     <div className="stack">
-      <Card title="Perekam (lokal, tidak diunggah ke mana pun)">
+      <Card title="Speaking recorder">
         <div className="row">
-          {!rec ? <button className="primary" onClick={start}>● Rekam</button> : <button onClick={stop}>■ Stop</button>}
+          {!rec ? <button className="primary" onClick={start}>● Record</button> : <button onClick={stop}>■ Stop</button>}
           {url && <audio controls src={url} />}
         </div>
-        <p className="tiny muted mt">Rekaman hanya ada di memori tab ini dan hilang saat halaman ditutup. Unduh lewat menu audio bila ingin menyimpan.</p>
+        <p className="tiny muted mt">Recordings are stored in this tab until you leave. Use the audio controls to download a copy.</p>
       </Card>
-      <Card title={<h2>Part 1 (4 to 5 menit) <K k="latihan" /></h2>}>
+      <Card title={<h2>Part 1 (4–5 minutes) <K k="latihan" /></h2>}>
         {SPEAKING.part1.map((p) => (
           <Acc key={p.topic} title={p.topic}><ul>{p.qs.map((q) => <li key={q}>{q}</li>)}</ul></Acc>
         ))}
-        <p className="small muted mt">Jawab 2 sampai 3 kalimat: jawaban langsung, alasan, lalu contoh singkat. Hindari jawaban satu kata.</p>
+        <p className="small muted mt">Give a direct answer and develop it with a reason or a short example.</p>
       </Card>
-      <Card title={<h2>Part 2 cue card (1 menit persiapan, 2 menit bicara)</h2>} right={<button className="sm" onClick={() => setCueIdx((cueIdx + 1) % SPEAKING.part2.length)}>Kartu berikutnya →</button>}>
+      <Card title={<h2>Part 2 cue card (1 minute to prepare, 2 minutes to speak)</h2>} right={<button className="sm" onClick={() => setCueIdx((cueIdx + 1) % SPEAKING.part2.length)}>Next card →</button>}>
         <div className="callout">
           <b>{cue.cue}</b>
           <div className="small">You should say:</div>
           <ul className="small">{cue.points.map((p) => <li key={p}>{p}</li>)}</ul>
         </div>
         <div className="row mt" style={{ gap: 18 }}>
-          <CountdownTimer key={`p${cueIdx}`} seconds={60} label="Persiapan" />
-          <CountdownTimer key={`t${cueIdx}`} seconds={120} label="Bicara" />
+          <CountdownTimer key={`p${cueIdx}`} seconds={60} label="Prepare" />
+          <CountdownTimer key={`t${cueIdx}`} seconds={120} label="Speak" />
         </div>
-        <h4 className="mt">Part 3 (diskusi lanjutan)</h4>
+        <h4 className="mt">Part 3 discussion</h4>
         <ul>{cue.part3.map((q) => <li key={q}>{q}</li>)}</ul>
-        <DraftBox id={`ielts-sp-${cueIdx}`} rows={4} placeholder="Catatan poin (keyword saja) dan refleksi setelah mendengar rekaman…" />
+        <DraftBox id={`ielts-sp-${cueIdx}`} rows={4} placeholder="Write a few cues, then reflect on the recording." />
       </Card>
-      <Card title="Self-check setelah mendengar rekaman">
+      <Card title="Review your recording">
         <Checklist prefix={`ielts-spk-check-${todayISO()}`} items={[
-          { id: 'flu', label: 'Fluency & Coherence: tidak banyak jeda panjang, ide tersambung' },
-          { id: 'lex', label: 'Lexical: ada parafrase dan kolokasi, tidak mengulang kata yang sama' },
-          { id: 'gra', label: 'Grammar: ada kalimat kompleks (if, although, relative clause) tanpa kesalahan berat' },
-          { id: 'pro', label: 'Pronunciation: jelas, stress kata benar, intonasi tidak datar' },
-          { id: 'len', label: 'Part 2 berbicara hingga ≥ 1 menit 45 detik' },
+          { id: 'flu', label: 'Fluency and coherence — your ideas connect and pauses do not break the thread.' },
+          { id: 'lex', label: 'Vocabulary — words and phrases fit the context, and you can paraphrase when needed.' },
+          { id: 'gra', label: 'Grammar — sentence forms suit the point and errors do not obscure meaning.' },
+          { id: 'pro', label: 'Pronunciation — speech is easy to follow, with clear stress and phrasing.' },
+          { id: 'len', label: 'Part 2 — you develop the topic for close to two minutes.' },
         ]} />
       </Card>
     </div>
@@ -415,11 +393,11 @@ function Speaking() {
 function VocabGrammar() {
   return (
     <div className="stack">
-      <Card title="Flashcards kosakata (spaced repetition)">
+      <Card title="Vocabulary flashcards">
         <FlashDeck deckId="ielts-vocab" cards={IELTS_VOCAB} />
       </Card>
-      <TryoutBuilder pool={qIeltsGrammar} bank="ielts-grammar" title="Grammar & vocabulary untuk Writing" defaultCount={10} secPerQ={45} />
-      <Card title="Riwayat grammar"><AttemptHistory bank="ielts-grammar" /></Card>
+      <TryoutBuilder pool={qIeltsGrammar} bank="ielts-grammar" title="Grammar and vocabulary for Writing" defaultCount={10} secPerQ={45} />
+      <Card title="Grammar practice history"><AttemptHistory bank="ielts-grammar" /></Card>
     </div>
   )
 }
@@ -531,15 +509,9 @@ function Booking() {
           { id: 'cond', label: 'Simulasi kondisi ujian penuh sudah dilakukan' },
         ]} />
       </Card>
-      <Card title="Pertimbangan waktu booking">
-        <ul>
-          <li><b>Validitas sertifikat ETH: maksimal 2 tahun</b> pada saat diserahkan, dan harus sudah ada sebelum tenggat aplikasi. <K k="resmi" /></li>
-          <li>Jika menargetkan jendela ETH November 2027 (<K k="perkiraan">berdasarkan pola</K>), tes antara Maret dan Agustus 2027 memberi ruang untuk <b>satu kali tes ulang</b> sebelum November dan tetap valid.</li>
-          <li>UM hanya butuh 6.0, sehingga satu tes 6.5+ sudah cukup untuk UM, sementara 7.0 diperlukan untuk margin ETH.</li>
-          <li>Jangan booking di minggu yang bentrok dengan perkiraan tes PCPM/PCAM atau sidang TA.</li>
-          <li>Pertimbangkan opsi <b>IELTS One Skill Retake</b> bila hanya satu komponen kurang. UM menerimanya. Untuk ETH, konfirmasi dulu apakah diterima.</li>
-        </ul>
-        <Sources items={[S.ethLang, S.umFaq]} />
+      <Card title="Check your application deadline">
+        <p>Confirm accepted formats, minimum component scores and certificate validity on the programme’s official page for your intake. Work backwards from the date the programme needs your result and leave time for any retake.</p>
+        <Sources items={[S.ethLang, S.umEntry, S.umFaq]} />
       </Card>
     </div>
   )

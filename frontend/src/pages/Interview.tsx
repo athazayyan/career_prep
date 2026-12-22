@@ -1,3 +1,5 @@
+import { StudyModule } from '../components/StudyModule'
+import { CAREER_STUDY } from '../data/study/career'
 import { Card, K, PageHead, Progress, Tabs, useTab } from '../components/ui'
 import { InterviewPractice, type InterviewQ } from '../components/Practice'
 import { BI_INTERVIEW, INDUSTRY_INTERVIEW, OJK_INTERVIEW } from '../data/pathwayData'
@@ -29,6 +31,7 @@ export default function InterviewPage() {
           )
         })}
       </div>
+      <StudyModule module={CAREER_STUDY.interview} />
       <Tabs value={tab} onChange={setTab} tabs={SETS.map((x) => ({ id: x.id, label: x.label }))} />
       <Card>
         <InterviewPractice key={cur.id} prefix={cur.prefix} items={cur.items} intro={<div className="callout small"><K k="latihan" /> Pertanyaan latihan disusun dari profil Anda dan jenis tahap yang disebut sumber resmi. Ini bukan pertanyaan asli seleksi. Gunakan STAR, tulis poin (bukan naskah hafalan), lalu latih dengan suara.</div>} />

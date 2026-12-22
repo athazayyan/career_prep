@@ -1,3 +1,4 @@
+import { EXTRA_BI, EXTRA_OJK, EXTRA_REASONING } from './study/questions'
 import type { Question } from './types'
 
 /*
@@ -43,6 +44,7 @@ export const qPotensi: Question[] = [
   q('pd-ver-3', 'tpd', 'Verbal: antonim', 'easy', 'Antonim SURPLUS adalah…', ['Neraca', 'Defisit', 'Laba', 'Stagnan'], 1, 'Surplus berarti kelebihan (penerimaan lebih besar dari pengeluaran). Lawannya defisit.'),
   q('pd-ver-4', 'tpd', 'Verbal: analogi', 'medium', 'INFLASI : DAYA BELI = …', ['Hujan : Banjir', 'Erosi : Tanah', 'Gaji : Pajak', 'Bunga : Tabungan'], 1, 'Inflasi menggerus daya beli secara bertahap. Erosi juga menggerus tanah secara bertahap. Hujan : banjir adalah hubungan sebab-akibat yang menambah, sedangkan bunga justru menambah tabungan.'),
   q('pd-ver-5', 'tpd', 'Verbal: pemahaman', 'medium', 'Kalimat paling efektif adalah…', ['Para peserta-peserta diharapkan hadir tepat waktu.', 'Peserta diharapkan hadir tepat waktu.', 'Bagi peserta diharapkan untuk hadir tepat waktu.', 'Peserta-peserta sekalian diharapkan agar supaya hadir tepat waktu.'], 1, 'Opsi B ringkas dan tidak berlebihan. Opsi A rancu karena "para" dipakai bersama bentuk ulang. Opsi C membuat subjek kabur karena diawali "bagi". Opsi D boros dengan "agar supaya".'),
+  ...EXTRA_REASONING,
 ]
 
 /* ------------------------------------------------------------------ */
@@ -89,6 +91,7 @@ export const qBI: Question[] = [
   q('bi-23', 'bi', 'Ekonomi regional', 'medium', 'Peran Kantor Perwakilan BI di daerah dalam pengendalian inflasi daerah terutama dilakukan melalui…', ['Menetapkan BI-Rate daerah', 'Koordinasi dalam Tim Pengendalian Inflasi Daerah (TPID) bersama pemerintah daerah dan pemangku kepentingan', 'Mengawasi bank daerah secara mikroprudensial', 'Mencetak uang di daerah'], 1, 'BI-Rate berlaku nasional. KPw BI berperan dalam asesmen ekonomi regional dan koordinasi TPID, misalnya untuk ketersediaan pasokan, keterjangkauan harga, kelancaran distribusi, dan komunikasi efektif. Relevan dengan pengalaman magang di KPw Aceh.'),
   q('bi-24', 'bi', 'Kebijakan moneter', 'hard', 'Mengapa bank sentral memperhatikan ekspektasi inflasi?', ['Karena ekspektasi tidak memengaruhi penetapan harga dan upah', 'Karena ekspektasi yang terjangkar memengaruhi perilaku penetapan harga dan upah, sehingga inflasi lebih mudah dikendalikan', 'Karena ekspektasi menentukan cadangan devisa', 'Karena ekspektasi hanya relevan untuk pasar saham'], 1, 'Jika publik percaya inflasi akan berada di sasaran, kenaikan harga dan upah cenderung mengikuti. Karena itu komunikasi dan kredibilitas penting dalam ITF.'),
   q('bi-25', 'bi', 'Digitalisasi', 'medium', 'Dari sudut pandang manajemen risiko, tantangan utama ketika pembayaran digital tumbuh pesat adalah…', ['Berkurangnya kebutuhan terhadap regulasi', 'Risiko siber, fraud, perlindungan data konsumen, dan ketahanan operasional infrastruktur', 'Hilangnya kebutuhan terhadap bank sentral', 'Turunnya inklusi keuangan'], 1, 'Pertumbuhan pembayaran digital meningkatkan eksposur pada serangan siber, fraud, kebocoran data, dan gangguan sistem. Karena itu standar keamanan (misalnya pada SNAP) dan pengawasan penyelenggara penting.'),
+  ...EXTRA_BI,
 ]
 
 /* ------------------------------------------------------------------ */
@@ -115,6 +118,7 @@ export const qOJK: Question[] = [
   q('ojk-18', 'ojk', 'Data & teknologi', 'medium', 'OJK ingin mendeteksi aplikasi pinjaman ilegal dari ribuan ulasan dan iklan daring. Pendekatan data science yang paling tepat untuk tahap awal adalah…', ['Regresi linier atas harga saham', 'Klasifikasi teks (NLP) dengan label "indikasi ilegal" berdasarkan daftar entitas berizin, ditambah pencocokan nama entitas', 'Clustering citra satelit', 'Optimasi portofolio Markowitz'], 1, 'Tugas ini berupa teks dan entitas. Pipeline NER ditambah klasifikasi teks, dicocokkan dengan daftar resmi entitas berizin, mirip dengan TA Anda (ekstraksi entitas dari berita). Contoh ini cocok untuk wawancara.'),
   q('ojk-19', 'ojk', 'Pasar modal', 'medium', 'IPO adalah…', ['Penjualan saham perusahaan tercatat di pasar sekunder', 'Penawaran umum perdana saham perusahaan kepada publik', 'Pembelian kembali saham', 'Pembagian dividen saham'], 1, 'Initial Public Offering adalah penawaran umum perdana di pasar perdana. Setelah IPO, saham diperdagangkan di bursa (pasar sekunder).'),
   q('ojk-20', 'ojk', 'Literasi keuangan', 'medium', 'Deposito memberi bunga 4% per tahun, sedangkan inflasi 5%. Secara riil, daya beli dana tersebut…', ['Naik sekitar 9%', 'Naik sekitar 1%', 'Turun sekitar 1%', 'Tidak berubah'], 2, 'Suku bunga riil ≈ 4% − 5% = −1%. Nominal dana bertambah, tetapi daya belinya turun sekitar 1% per tahun (belum memperhitungkan pajak bunga).'),
+  ...EXTRA_OJK,
 ]
 
 export const ALL_QUESTIONS: Question[] = [...qPotensi, ...qEnglish, ...qBI, ...qOJK]

@@ -267,3 +267,40 @@ input, textarea, select { font-size: 15px; }
 @media (max-width: 700px) {
   .content table { display: block; max-width: 100%; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
 }
+
+/* Study guides share the same reading column and open one lesson at a time. */
+.study-module {
+  margin: 0 0 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.study-module > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  cursor: pointer;
+  list-style: none;
+}
+.study-module > summary::-webkit-details-marker { display: none; }
+.study-module > summary > span { flex: 1; min-width: 0; }
+.study-module > summary svg { flex-shrink: 0; color: var(--accent-text); }
+.study-module > summary small { display: block; font-size: 13px; color: var(--text-2); }
+.study-module[open] > summary > svg:last-child { transform: rotate(180deg); }
+.study-content {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0 20px 24px;
+}
+.study-lesson { margin-top: 22px; }
+.study-lesson h3 { font-size: 23px; }
+.study-lesson h4 { font-size: 16px; }
+.study-goal { color: var(--text-2); }
+.study-lesson section { margin: 23px 0; }
+.study-preserve { white-space: pre-line; }
+.study-reveal { padding: 10px 14px; margin-top: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.study-reveal > summary { cursor: pointer; color: var(--accent-text); }
+.study-reveal p { margin: 10px 0 0; }
+.study-source { font-size: 14px; overflow-wrap: anywhere; }
+.study-controls { margin-top: 16px; }

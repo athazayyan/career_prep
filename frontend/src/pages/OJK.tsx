@@ -1,3 +1,5 @@
+import { StudyModule } from '../components/StudyModule'
+import { CAREER_STUDY } from '../data/study/career'
 import { GroupTabs, PathwayHeader, PathwayOverview, SourceList, useGroupTab, type TabGroup } from '../components/workspace'
 import { pathwayById } from '../data/pathways'
 import { Acc, Card, Checklist, K, KindLegend, NotesBox, Sources } from '../components/ui'
@@ -51,6 +53,7 @@ export default function OJKPage() {
   return (
     <div>
       <PathwayHeader id="ojk" />
+      <StudyModule module={CAREER_STUDY.ojk} />
       <GroupTabs groups={GROUPS} value={tab} onChange={setTab} />
 
       {tab === 'overview' && <PathwayOverview id="ojk"><div className="small"><KindLegend /></div></PathwayOverview>}

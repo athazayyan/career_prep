@@ -1,3 +1,5 @@
+import { StudyModule } from '../components/StudyModule'
+import { FOUNDATIONS } from '../data/study/foundations'
 import { useState } from 'react'
 import { Card, Code, K, NotesBox, PageHead, Progress, Tabs, useTab } from '../components/ui'
 import { DocLayout, MasteryPicker } from '../components/workspace'
@@ -37,6 +39,7 @@ export default function MathPage() {
   return (
     <div>
       <PageHead id="math" title="Mathematics" sub={<>Fondasi matematika untuk S2 AI & Data Science. Mastery rata-rata <b className="num">{Math.round(overall * 100)}%</b> dari {MATH_TOPICS.length} topik.</>} />
+      <StudyModule module={FOUNDATIONS.math} />
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'kurikulum', label: 'Kurikulum' }, { id: 'quiz', label: 'Mini-quiz & riwayat' }, { id: 'rencana', label: 'Rencana & diagnosis' }]} />
 
       {tab === 'kurikulum' && (

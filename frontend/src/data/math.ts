@@ -1,3 +1,4 @@
+import { EXTRA_MATH } from './study/questions'
 import type { Question } from './types'
 
 export interface MathProblem { level: 'Easy' | 'Medium' | 'Hard'; q: string; steps: string[] }
@@ -348,4 +349,5 @@ export const qMath: Question[] = [
   mq('m-23', 'Matematika diskrit', 'medium', 'Kontraposisi dari "jika n genap maka n² genap" adalah…', ['Jika n² genap maka n genap', 'Jika n² ganjil maka n ganjil', 'Jika n ganjil maka n² ganjil', 'n genap dan n² ganjil'], 1, '¬q → ¬p: jika n² tidak genap (ganjil) maka n tidak genap (ganjil).'),
   mq('m-24', 'Matematika diskrit', 'hard', 'Banyak solusi bilangan bulat tak negatif x₁ + x₂ + x₃ + x₄ = 5 adalah…', ['56', '126', '20', '35'], 0, 'Bintang & batang: C(5 + 3, 3) = C(8, 3) = 56.'),
   mq('m-25', 'Matematika diskrit', 'medium', 'K₇ (graf lengkap 7 simpul) memiliki berapa sisi?', ['14', '21', '42', '49'], 1, '7·6/2 = 21.'),
+  ...EXTRA_MATH,
 ]

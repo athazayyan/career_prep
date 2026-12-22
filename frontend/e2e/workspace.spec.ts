@@ -136,3 +136,23 @@ test('wide tables do not widen the mobile page', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), route).toBe(false)
   }
 })
+
+test('finds a study lesson, opens its explanation and keeps completion after refresh', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('.search-trigger').click()
+  await page.locator('.search-input').fill('Listen for corrections')
+  await page.getByRole('link', { name: /Listen for corrections and final decisions/ }).click()
+  await expect(page).toHaveURL(/tab=listening&study=ielts-listening:corrections/)
+  const guide = page.locator('.study-module')
+  await expect(guide.getByRole('heading', { name: 'Listen for corrections and final decisions' })).toBeVisible()
+  await expect(guide.getByText('Thursday. Tuesday was ruled out.', { exact: false })).toBeHidden()
+  await guide.getByText('Show the explanation', { exact: true }).click()
+  await expect(guide.getByText('Thursday. Tuesday was ruled out.', { exact: false })).toBeVisible()
+  await guide.getByRole('button', { name: 'Mark as complete' }).click()
+  await page.reload()
+  await expect(guide.getByRole('button', { name: 'Completed', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('tab', { name: 'Reading', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Passage', exact: true }).selectOption('1')
+  await expect(page.getByRole('heading', { name: /IELTS Academic Reading practice/ })).toBeVisible()
+  await expect(page.getByText('5 soal di bank · 5 cocok filter')).toBeVisible()
+})

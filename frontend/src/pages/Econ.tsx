@@ -1,3 +1,5 @@
+import { StudyModule } from '../components/StudyModule'
+import { ECON_STUDY } from '../data/study/economics'
 import { Card, K, PageHead, Progress, Tabs, useTab } from '../components/ui'
 import { MasteryPicker } from '../components/workspace'
 import { FlashDeck } from '../components/Flashcards'
@@ -21,6 +23,7 @@ export default function EconPage() {
         { id: 'peta', label: 'Peta materi bersama' }, { id: 'kartu', label: 'Flashcard' },
       ]} />
 
+      {tab === 'mastery' && <StudyModule module={ECON_STUDY} />}
       {tab === 'mastery' && (
         <div className="stack">
           <div className="callout small"><K k="rekomendasi" /> Modul disusun dari nama tahap seleksi dan fungsi BI/OJK. Level mastery Anda dipakai untuk menghitung kompetensi "Ekonomi makro & kebanksentralan" dan "Regulasi sektor jasa keuangan" di Readiness.</div>

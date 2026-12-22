@@ -9,7 +9,7 @@ import { ToastHost, NotesBox } from './components/ui'
 import { StudyTimer } from './components/StudyTimer'
 import { navigate, setState, toggleBookmark, useRoute, useStore, type PathwayId } from './store'
 import { useTimer } from './timer'
-import { SEARCH_INDEX } from './searchIndex'
+import { SEARCH_INDEX, type SearchItem } from './searchIndex'
 import { useSync, type SyncStatus } from './sync'
 import { applyUpdate, installApp, usePwa } from './pwa'
 
@@ -88,6 +88,12 @@ function routeForKey(k: string): string {
 function Search({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState('')
   const [hl, setHl] = useState(0)
+  const [studyIndex, setStudyIndex] = useState<SearchItem[]>([])
+  useEffect(() => {
+    let active = true
+    void import('./data/study/search').then(({ STUDY_SEARCH }) => { if (active) setStudyIndex(STUDY_SEARCH) }).catch(() => {})
+    return () => { active = false }
+  }, [])
   const notes = useStore((s) => s.notes)
   const texts = useStore((s) => s.texts)
   const ref = useRef<HTMLInputElement>(null)
@@ -101,10 +107,10 @@ function Search({ onClose }: { onClose: () => void }) {
       ...Object.entries(notes).filter(([, v]) => v && match(v)).map(([k, v]) => ({ kind: 'Catatan', title: v.slice(0, 90), route: routeForKey(k), sub: k })),
       ...Object.entries(texts).filter(([k, v]) => v && v.length > 20 && !k.startsWith('sch-stage') && !k.startsWith('rate-') && match(v)).map(([k, v]) => ({ kind: 'Draf', title: v.slice(0, 90), route: routeForKey(k), sub: k })),
     ]
-    const hits = SEARCH_INDEX.filter((x) => match(`${x.title} ${x.sub ?? ''} ${x.kind}`))
+    const hits = [...SEARCH_INDEX, ...studyIndex].filter((x) => match(`${x.title} ${x.sub ?? ''} ${x.kind}`))
     const rank = (x: { kind: string; title: string }) => (x.kind === 'Halaman' || x.kind === 'Bagian' ? 0 : 2) - (match(x.title) ? 1 : 0)
     return [...hits.sort((a, b) => rank(a) - rank(b)), ...own].slice(0, 60)
-  }, [q, notes, texts])
+  }, [q, notes, texts, studyIndex])
   const go = (r: string) => { navigate(r); onClose() }
   return (
     <>
