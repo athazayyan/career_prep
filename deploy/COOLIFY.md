@@ -46,6 +46,8 @@ Konfigurasi terpisah ini belum dideploy ke VPS dari sesi lokal. Dua opsi Compose
 
 ## Pemeriksaan konfigurasi ketika backend Exited / frontend Restarting
 
+- Jika migrasi, seed dan server sudah berhasil tetapi healthcheck menampilkan `curl: not found` / `wget: not found`, gunakan revisi Dockerfile backend yang menginstal `curl`, lalu build dan deploy commit terbaru. Healthcheck Coolify tetap GET `/health`, port 3000, expected status 200. Jangan memasang curl lewat Terminal container yang sementara karena perubahan itu hilang saat redeploy.
+- Atur `NODE_ENV=production` sebagai **runtime only** di Coolify; hapus centang Available at Buildtime. Dockerfile juga memakai `npm ci --include=dev` agar dependency Prisma/TypeScript/Vite tetap tersedia bila variabel production tidak sengaja masuk ke tahap build.
 - Jika Base Directory `/backend`, Dockerfile Location harus `/Dockerfile`. Hasil resolved file harus `/backend/Dockerfile`, bukan `/backend/backend/Dockerfile`.
 - Frontend memakai port internal 80 dan healthcheck `/`; backend memakai 3000 dan `/health`. Periksa **Ports Exposes** dan port domain/healthcheck secara terpisah, lalu Save changes sebelum deploy.
 - Pada backend tambahkan Network Alias `atha-backend`. Frontend menggunakan environment runtime `BACKEND_UPSTREAM=http://atha-backend:3000`.
