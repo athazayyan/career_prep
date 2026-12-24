@@ -25,6 +25,8 @@
 .tile-spark.s2 { bottom: 16%; left: 16%; }
 
 
+.fact-tile.purple { background: var(--purple); }
+.fact-tile.yellow { background: var(--yellow); }
 .fact-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .fact-tile { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 18px; color: var(--ink); min-height: 88px; justify-content: space-between; }
 .fact-tile.plain { background: var(--surface); border: 1px solid var(--line); color: var(--text); }
@@ -80,3 +82,8 @@
   .campus-card .tile-art { aspect-ratio: 16 / 7; }
 }
 :root[data-theme='dark'] .tile-ink, :root[data-theme='dark'] .tone-ink { box-shadow: inset 0 0 0 1px #4a443c; }
+.exam-start { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; background: var(--yellow-soft); }
+.exam-start h2 { margin: 0 0 6px; }
+.exam-start p { margin: 0; max-width: 60ch; }
+.exam-start .primary { min-height: 46px; padding: 10px 22px; }
+.topic-chips { display: flex; flex-wrap: wrap; gap: 6px; }

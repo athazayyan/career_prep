@@ -1,4 +1,5 @@
 import type { Question } from './types'
+import { EXTRA_BUMN_Q, EXTRA_LPS_Q, EXTRA_TELKOM_Q } from './questionsExtra'
 
 /*
   SOAL LATIHAN ORISINAL untuk program LPS, Telkom (GPTP / Rekrutmen Bersama BUMN), GRE, dan SAT,
@@ -40,6 +41,7 @@ export const qLPS: Question[] = [
   q('lps-23', 'lps', 'Analisis & data', 'medium', 'Sebuah bank kecil tiba-tiba menawarkan bunga deposito jauh di atas bank lain. Mengapa hal ini menjadi sinyal risiko?', ['Bunga tinggi selalu berarti bank sangat sehat', 'Bank mungkin sedang membutuhkan likuiditas mendesak, dan simpanan berbunga di atas tingkat bunga penjaminan tidak dijamin', 'Karena LPS melarang bank mengubah suku bunga', 'Karena bunga tinggi menurunkan premi'], 1, 'Perang bunga sering menandakan tekanan likuiditas. Bagi nasabah, bunga di atas tingkat penjaminan juga menghapus perlindungan LPS.'),
   q('lps-24', 'lps', 'Analisis & data', 'medium', 'LPS ingin memprioritaskan bank untuk pemantauan dini. Kombinasi data mana yang paling relevan?', ['Tren rasio likuiditas, konsentrasi simpanan besar, bunga deposito di atas pasar, dan NPL', 'Jumlah pengikut media sosial bank', 'Warna logo dan jumlah iklan', 'Jumlah cabang saja'], 0, 'Indikator likuiditas, kualitas aset, dan perilaku harga dana adalah sinyal awal kesulitan bank. Ini contoh bagus untuk wawancara: model peringatan dini berbasis data.'),
   q('lps-25', 'lps', 'Konsep stabilitas', 'hard', 'Mengapa batas penjaminan per nasabah, bukan penjaminan seluruh simpanan, dianggap kompromi yang baik?', ['Melindungi mayoritas nasabah kecil sambil menjaga disiplin pasar dari penyimpan besar', 'Agar LPS tidak perlu membayar klaim apa pun', 'Agar bank tidak perlu membayar premi', 'Agar nasabah besar mendapat bunga lebih tinggi'], 0, 'Sebagian besar rekening berada di bawah batas sehingga terlindungi penuh. Penyimpan besar tetap punya insentif memantau kesehatan bank, sehingga moral hazard berkurang.'),
+  ...EXTRA_LPS_Q,
 ]
 
 /* ------------------------------------------------------------------ */
@@ -59,6 +61,7 @@ export const qBUMN: Question[] = [
   q('bumn-11', 'bumn', 'Wawasan kebangsaan', 'easy', 'Hari Lahir Pancasila diperingati setiap tanggal…', ['17 Agustus', '1 Juni', '1 Oktober', '28 Oktober'], 1, '1 Juni merujuk pidato Soekarno di sidang BPUPKI tahun 1945. 1 Oktober adalah Hari Kesaktian Pancasila, sedangkan 28 Oktober adalah Hari Sumpah Pemuda.'),
   q('bumn-12', 'bumn', 'Wawasan kebangsaan', 'easy', 'Sumpah Pemuda diikrarkan pada tahun…', ['1908', '1928', '1945', '1965'], 1, '28 Oktober 1928 dalam Kongres Pemuda II. Tahun 1908 adalah berdirinya Budi Utomo.'),
   q('bumn-13', 'bumn', 'Pengetahuan BUMN', 'medium', 'Menurut UU 19/2003, Perusahaan Perseroan (Persero) adalah BUMN berbentuk perseroan terbatas yang modalnya terbagi atas saham, dengan kepemilikan negara…', ['Paling sedikit 25%', 'Paling sedikit 51%', 'Tepat 100%', 'Tidak diatur'], 1, 'Definisi UU 19/2003: seluruh atau paling sedikit 51% saham dimiliki negara. UU BUMN telah diubah pada 2025, jadi cek ketentuan terbaru sebelum tes.'),
+  ...EXTRA_BUMN_Q,
 ]
 
 /* ------------------------------------------------------------------ */
@@ -113,6 +116,7 @@ export const qTelkom: Question[] = [
   q('tel-24', 'telkom', 'Pemrograman', 'easy', 'Kompleksitas waktu binary search pada array terurut berukuran n adalah…', ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)'], 1, 'Setiap langkah membagi dua ruang pencarian.'),
   q('tel-25', 'telkom', 'Pemrograman', 'easy', 'Pada REST API, metode HTTP yang lazim dipakai untuk membuat resource baru adalah…', ['GET', 'POST', 'DELETE', 'HEAD'], 1, 'POST membuat resource. GET membaca, PUT/PATCH memperbarui, dan DELETE menghapus.'),
   q('tel-26', 'telkom', 'Data & ML', 'medium', 'Telkom ingin mengelompokkan pelanggan berdasarkan pola pemakaian tanpa label sebelumnya. Pendekatan yang tepat…', ['Regresi linier', 'Clustering, misalnya k-means', 'Klasifikasi dengan label churn', 'Uji-t dua sampel'], 1, 'Tanpa label, gunakan unsupervised learning. Segmen hasil clustering dapat dipakai untuk penawaran paket yang tepat sasaran.'),
+  ...EXTRA_TELKOM_Q,
 ]
 
 /* ------------------------------------------------------------------ */

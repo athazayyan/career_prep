@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react'
 import { ExternalLink, Plus, Trash2 } from 'lucide-react'
-import { Card, K, PageHead } from '../components/ui'
+import { Card, PageHead } from '../components/ui'
 import { daysBetween, fmtDate, setState, todayISO, uid, useStore, type Application, type AppStatus } from '../store'
 import { PATHWAYS } from '../data/pathways'
 
@@ -58,7 +58,7 @@ export default function ApplicationsPage() {
 
   return (
     <div>
-      <PageHead id="applications" title="Application Tracker" sub="Semua lamaran kerja, S2, dan beasiswa dalam satu tabel: status, tenggat, dan aksi berikutnya. Tenggat dan aksi muncul di Kalender dan Overview.">
+      <PageHead id="applications" title="Lamaran" sub="Status, tenggat, dan langkah berikutnya untuk setiap lamaran.">
         {!adding && <button className="primary" onClick={() => setAdding({})}><Plus size={15} /> Lamaran baru</button>}
       </PageHead>
 
@@ -69,7 +69,7 @@ export default function ApplicationsPage() {
       {adding && <Card title="Lamaran baru" className="mb"><NewForm preset={adding} onDone={() => setAdding(null)} /></Card>}
 
       <Card title={`Lamaran (${list.length})`} right={<div className="seg"><button className={filter === 'aktif' ? 'on' : ''} onClick={() => setFilter('aktif')}>Aktif</button><button className={filter === 'semua' ? 'on' : ''} onClick={() => setFilter('semua')}>Semua</button></div>}>
-        {list.length === 0 ? <div className="empty">Belum ada lamaran. Tambahkan dari saran di bawah atau buat baru.</div> : (
+        {list.length === 0 ? <div className="empty">Belum ada lamaran. Klik Lamaran baru atau pilih dari saran di bawah.</div> : (
           <div style={{ overflowX: 'auto' }}>
             <table className="small">
               <thead><tr><th>Lamaran</th><th>Status</th><th>Tenggat</th><th>Aksi berikutnya</th><th /></tr></thead>
@@ -111,10 +111,10 @@ export default function ApplicationsPage() {
         )}
       </Card>
 
-      <Card title="Saran lamaran" className="mt" right={<K k="rekomendasi" />}>
-        <p className="small muted" style={{ marginTop: 0 }}>Tanpa tanggal, karena jendela berikutnya belum diumumkan. Isi tenggat hanya dari pengumuman resmi.</p>
+      <details className="settings-more">
+        <summary>Tambah dari saran</summary>
         <div className="row">{SUGGEST.filter((x) => !existing.has(x.name)).map((x) => <button key={x.name} className="sm" onClick={() => setAdding({ name: x.name, pathway: x.pathway, url: x.url })}><Plus size={12} /> {x.name}</button>)}</div>
-      </Card>
+      </details>
     </div>
   )
 }

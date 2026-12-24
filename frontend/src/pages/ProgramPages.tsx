@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react'
-import { BookOpenCheck, ClipboardList, NotebookPen, Target } from 'lucide-react'
+import { BookOpenCheck, ClipboardList, NotebookPen, Target, Timer } from 'lucide-react'
 import { FactTiles, PracticePackages, ProgramHero } from '../components/program'
 import { SourceList } from '../components/workspace'
-import { Acc, Card, K, NotesBox, useTab, type Kind } from '../components/ui'
+import { Acc, Card, K, NotesBox, readTabParam, useTab, writeTabParam, type Kind } from '../components/ui'
+import { StudyEmbed } from '../components/StudyEmbed'
+import { EconModules } from './Econ'
 import type { SourceKey } from '../data/pathways'
 import type { ProgramId } from '../data/programs'
 import './programs.css'
@@ -100,13 +102,21 @@ const TELKOM: Detail = {
   sources: ['telkom250', 'detikTelkom21', 'itsTelkom'],
 }
 
-type Tab = 'ringkas' | 'materi' | 'latihan' | 'catatan'
+type Tab = 'ringkas' | 'materi' | 'tryout' | 'latihan' | 'catatan'
 const TABS: { id: Tab; label: string; icon: typeof Target }[] = [
   { id: 'ringkas', label: 'Ringkasan', icon: Target },
-  { id: 'materi', label: 'Materi', icon: BookOpenCheck },
-  { id: 'latihan', label: 'Latihan & tryout', icon: ClipboardList },
+  { id: 'materi', label: 'Belajar', icon: BookOpenCheck },
+  { id: 'tryout', label: 'Tryout', icon: Timer },
+  { id: 'latihan', label: 'Latihan soal', icon: ClipboardList },
   { id: 'catatan', label: 'Catatan', icon: NotebookPen },
 ]
+
+/** Study shelves per program: the program's own summary first, then shared material. */
+type Shelf = 'program' | 'ekonomi' | 'technical' | 'inggris'
+const SHELVES: Record<Detail['id'], { id: Shelf; label: string }[]> = {
+  lps: [{ id: 'program', label: 'Materi LPS' }, { id: 'ekonomi', label: 'Modul ekonomi' }, { id: 'inggris', label: 'Bahasa Inggris' }],
+  telkom: [{ id: 'program', label: 'Materi Telkom' }, { id: 'technical', label: 'Technical skills' }, { id: 'inggris', label: 'Bahasa Inggris' }],
+}
 
 export function ProgramTabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; icon?: typeof Target }[]; value: T; onChange: (t: T) => void }) {
   return <div className="pill-tabs big" role="tablist">
@@ -117,6 +127,9 @@ export function ProgramTabs<T extends string>({ tabs, value, onChange }: { tabs:
 function ProgramDetail({ d }: { d: Detail }) {
   const [tab, setTab] = useTab<Tab>('ringkas')
   const [pkg, setPkg] = useState<string>()
+  const shelves = SHELVES[d.id]
+  const [shelf, setShelfState] = useState<Shelf>(() => (shelves.find((x) => x.id === readTabParam('materi'))?.id ?? 'program'))
+  const setShelf = (v: Shelf) => { writeTabParam('materi', v); setShelfState(v) }
   const current = TABS.some((t) => t.id === tab) ? tab : 'ringkas'
   return <div className="program-page">
     <ProgramHero title={d.title} highlight={d.highlight} sub={d.sub} aside={<FactTiles items={d.facts} />} />
@@ -130,7 +143,7 @@ function ProgramDetail({ d }: { d: Detail }) {
         <Card title="Tahapan seleksi">
           <p className="small muted">{d.stagesNote}</p>
           <ol className="steps">{d.stages.map((s) => <li key={s.name}><div><b>{s.name}</b> <K k={s.k} /></div><p>{s.what}</p></li>)}</ol>
-          <button type="button" className="primary" onClick={() => setTab('latihan')}>Mulai latihan</button>
+          <div className="row"><button type="button" className="primary" onClick={() => setTab('tryout')}>Mulai tryout</button><button type="button" onClick={() => setTab('latihan')}>Latihan soal</button></div>
         </Card>
       </div>
       <div className="stack">
@@ -141,7 +154,13 @@ function ProgramDetail({ d }: { d: Detail }) {
       </div>
     </div>}
 
-    {current === 'materi' && <div className="stack">
+    {current === 'materi' && <div className="subtabs mb" role="tablist" aria-label="Materi">
+      {shelves.map((x) => <button key={x.id} type="button" role="tab" aria-selected={shelf === x.id} className={shelf === x.id ? 'on' : ''} onClick={() => setShelf(x.id)}>{x.label}</button>)}
+    </div>}
+    {current === 'materi' && shelf === 'ekonomi' && <EconModules />}
+    {current === 'materi' && shelf === 'technical' && <StudyEmbed page="technical" />}
+    {current === 'materi' && shelf === 'inggris' && <StudyEmbed page="ielts" />}
+    {current === 'materi' && shelf === 'program' && <div className="stack">
       <p className="small muted">Ringkasan topik untuk dipelajari. Disusun dari sumber di tab Ringkasan dan materi umum, jadi selalu cek angka terbaru di situs resmi. <K k="rekomendasi" /></p>
       {d.materi.map((m, i) => <Acc key={m.title} open={i === 0} title={<b>{m.title}</b>}>
         <ul>{m.points.map((p) => <li key={p}>{p}</li>)}</ul>
@@ -149,7 +168,8 @@ function ProgramDetail({ d }: { d: Detail }) {
       </Acc>)}
     </div>}
 
-    {current === 'latihan' && <PracticePackages key={pkg} program={d.id} initial={pkg} />}
+    {current === 'tryout' && <PracticePackages program={d.id} mode="exam" />}
+    {current === 'latihan' && <PracticePackages key={pkg} program={d.id} initial={pkg} mode="practice" />}
 
     {current === 'catatan' && <Card title={`Catatan ${d.title}`}><NotesBox id={d.id} placeholder="Jadwal, tautan pengumuman, catatan belajar…" /></Card>}
   </div>

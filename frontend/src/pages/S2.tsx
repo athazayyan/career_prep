@@ -1,29 +1,29 @@
 import { lazy, Suspense, type ComponentType } from 'react'
-import { ArrowRight, BookOpenCheck, CodeXml, GraduationCap, Languages, LayoutGrid, Sigma, Target } from 'lucide-react'
+import { ArrowRight, GraduationCap } from 'lucide-react'
 import { FactTiles, PracticePackages, ProgramHero, TileArt } from '../components/program'
-import { SourceList } from '../components/workspace'
+import { GroupTabs, SourceList, type TabGroup } from '../components/workspace'
 import { Card, EmbeddedPage, K, Progress } from '../components/ui'
 import { pathwayById } from '../data/pathways'
 import { readiness } from '../readiness'
 import { navigate, useRoute, useStore, type PathwayId } from '../store'
-import { ProgramTabs } from './ProgramPages'
 import './programs.css'
 
 /* One home for master's preparation: both campuses, plus the math, coding and tests they draw on.
    Each part has its own path so embedded pages keep their own ?tab= in the URL. */
 
-type S2Section = 'ringkas' | 'eth' | 'um' | 'matematika' | 'coding' | 'gre' | 'sat'
+type S2Section = 'ringkas' | 'eth' | 'um' | 'matematika' | 'coding' | 'ielts' | 'kuliah' | 'gre' | 'sat' | 'tryout' | 'latihan'
 const S2_PATHS: Record<S2Section, string> = {
-  ringkas: '/s2', eth: '/eth', um: '/um', matematika: '/s2/matematika', coding: '/s2/coding', gre: '/s2/gre', sat: '/s2/sat',
+  ringkas: '/s2', eth: '/eth', um: '/um', matematika: '/s2/matematika', coding: '/s2/coding', ielts: '/s2/ielts', kuliah: '/s2/mata-kuliah',
+  gre: '/s2/gre', sat: '/s2/sat', tryout: '/s2/tryout', latihan: '/s2/latihan',
 }
-const SECTIONS: { id: S2Section; label: string; icon: typeof Target }[] = [
-  { id: 'ringkas', label: 'Ringkasan', icon: LayoutGrid },
-  { id: 'eth', label: 'ETH Zürich', icon: GraduationCap },
-  { id: 'um', label: 'Universiti Malaya', icon: GraduationCap },
-  { id: 'matematika', label: 'Matematika', icon: Sigma },
-  { id: 'coding', label: 'Coding', icon: CodeXml },
-  { id: 'gre', label: 'GRE', icon: BookOpenCheck },
-  { id: 'sat', label: 'SAT', icon: Languages },
+/** Sections grouped like the other programs: one row of groups, a second row for the parts of a group. */
+const GROUPS: TabGroup<S2Section>[] = [
+  { id: 'ringkas', label: 'Ringkasan', subs: [{ id: 'ringkas', label: 'Ringkasan' }] },
+  { id: 'kampus', label: 'Kampus', subs: [{ id: 'eth', label: 'ETH Zürich' }, { id: 'um', label: 'Universiti Malaya' }] },
+  { id: 'belajar', label: 'Belajar', subs: [{ id: 'matematika', label: 'Matematika' }, { id: 'coding', label: 'Coding' }, { id: 'ielts', label: 'IELTS' }, { id: 'kuliah', label: 'Mata kuliah S2' }] },
+  { id: 'tes', label: 'GRE & SAT', subs: [{ id: 'gre', label: 'GRE' }, { id: 'sat', label: 'SAT' }] },
+  { id: 'tryout', label: 'Tryout', subs: [{ id: 'tryout', label: 'Tryout' }] },
+  { id: 'latihan', label: 'Latihan soal', subs: [{ id: 'latihan', label: 'Latihan soal' }] },
 ]
 
 const EMBEDDED: Partial<Record<S2Section, ComponentType>> = {
@@ -31,6 +31,8 @@ const EMBEDDED: Partial<Record<S2Section, ComponentType>> = {
   um: lazy(() => import('./UM')),
   matematika: lazy(() => import('./Math')),
   coding: lazy(() => import('./LeetCode')),
+  ielts: lazy(() => import('./IELTS')),
+  kuliah: lazy(() => import('./Courses')),
 }
 
 function CampusCard({ id, tile }: { id: PathwayId; tile: 'purple' | 'yellow' }) {
@@ -65,8 +67,8 @@ function Overview() {
     <Card title="Yang perlu dipelajari">
       <div className="study-grid">
         {STUDY.map((s) => <a key={s.id} className={`study-tile tone-${s.tone}`} href={`#${S2_PATHS[s.id]}`}><b>{s.title}</b><span>{s.text}</span><ArrowRight size={16} /></a>)}
-        <a className="study-tile tone-plain" href="#/ielts"><b>IELTS</b><span>Syarat bahasa ETH dan UM. Buka halaman IELTS.</span><ArrowRight size={16} /></a>
-        <a className="study-tile tone-plain" href="#/courses"><b>Mata kuliah S2</b><span>Persiapan mata kuliah ETH dan UM.</span><ArrowRight size={16} /></a>
+        <a className="study-tile tone-plain" href={`#${S2_PATHS.ielts}`}><b>IELTS</b><span>Syarat bahasa ETH dan UM.</span><ArrowRight size={16} /></a>
+        <a className="study-tile tone-plain" href={`#${S2_PATHS.kuliah}`}><b>Mata kuliah S2</b><span>Persiapan mata kuliah ETH dan UM.</span><ArrowRight size={16} /></a>
       </div>
     </Card>
     <div className="callout info small"><K k="rekomendasi" /> Halaman aplikasi ETH CS/DS yang dibaca tidak menyebut GRE, dan SAT umumnya dipakai untuk masuk S1. Keduanya ada di sini sebagai latihan kuantitatif dan bahasa Inggris, dan berguna bila nanti mendaftar ke kampus yang memintanya.</div>
@@ -107,8 +109,8 @@ function TestSection({ test }: { test: 'gre' | 'sat' }) {
         <p className="small muted">Kosakata baru dari latihan bisa dicatat di <a href="#/kosakata">Kosakata</a>.</p>
     </Card>
     <SourceList keys={gre ? ['greGlance', 'greScores'] : ['satFormat', 'satScores']} />
-    <h2 className="section-title">Latihan {gre ? 'GRE' : 'SAT'}</h2>
-    <PracticePackages program="s2" only={[test]} />
+    <h2 className="section-title">Latihan soal {gre ? 'GRE' : 'SAT'}</h2>
+    <PracticePackages program="s2" only={[test]} mode="practice" />
   </div>
 }
 
@@ -118,16 +120,18 @@ export default function S2Page() {
   const section = (Object.entries(S2_PATHS).find(([, p]) => p === path)?.[0] ?? 'ringkas') as S2Section
   const Embedded = EMBEDDED[section]
   return <div className="program-page">
-    <ProgramHero title="Studi S2" highlight="S2" sub="ETH Zürich dan Universiti Malaya dalam satu tempat, bersama matematika, coding, GRE, dan SAT yang perlu dipelajari."
+    <ProgramHero title="Studi S2" highlight="S2" sub="ETH Zürich dan Universiti Malaya, bersama matematika, coding, IELTS, dan mata kuliah yang perlu dipelajari."
       aside={<FactTiles items={[
         { label: 'Kampus', value: 'ETH · UM', tone: 'purple' },
         { label: 'Fokus', value: 'Math · Coding · Tes', tone: 'yellow' },
       ]} />} />
-    <ProgramTabs tabs={SECTIONS} value={section} onChange={(s) => navigate(S2_PATHS[s])} />
+    <GroupTabs groups={GROUPS} value={section} onChange={(s) => navigate(S2_PATHS[s])} />
     {section === 'ringkas' && <Overview />}
+    {section === 'tryout' && <PracticePackages program="s2" mode="exam" />}
+    {section === 'latihan' && <PracticePackages program="s2" mode="practice" />}
     {(section === 'gre' || section === 'sat') && <TestSection test={section} />}
     {Embedded && <EmbeddedPage.Provider value={true}>
-      <div className="embedded-page">
+      <div className="embedded-page" key={section}>
         <Suspense fallback={<div className="empty">Memuat…</div>}><Embedded /></Suspense>
       </div>
     </EmbeddedPage.Provider>}

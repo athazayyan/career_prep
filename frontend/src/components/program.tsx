@@ -2,8 +2,9 @@ import { useState, type ReactNode } from 'react'
 import { Sparkle, type LucideIcon } from 'lucide-react'
 import { bankById, programById, type ProgramId, type ProgramTile } from '../data/programs'
 import { useStore } from '../store'
-import { AttemptHistory, TryoutBuilder } from './Tryout'
+import { AttemptHistory, ExamStart, PracticeBuilder } from './Tryout'
 import { Card } from './ui'
+import '../pages/programs.css'
 
 /** A flat, colored tile with a label pill and one large icon: the catalog's "illustration". */
 export function TileArt({ tile, tag, icon: Icon, small }: { tile: ProgramTile; tag: string; icon: LucideIcon; small?: boolean }) {
@@ -34,25 +35,27 @@ export function FactTiles({ items }: { items: { label: string; value: ReactNode;
   return <div className="fact-tiles">{items.map((f) => <div key={f.label} className={`fact-tile ${f.tone ?? 'plain'}`}><span className="fact-label">{f.label}</span><span className="fact-value">{f.value}</span></div>)}</div>
 }
 
-/** Pick a tryout package of a program, then run it with the shared builder. */
-export function PracticePackages({ program: id, only, initial }: { program: ProgramId; only?: string[]; initial?: string }) {
+/** Pick a package of a program, then run it as a Tryout (exam) or as Latihan soal (practice). */
+export function PracticePackages({ program: id, only, initial, mode }: { program: ProgramId; only?: string[]; initial?: string; mode: 'exam' | 'practice' }) {
   const program = programById(id)
   const banks = (only ?? program.packages).map(bankById).filter((b) => !!b)
   const [bankId, setBankId] = useState(initial ?? banks[0].id)
   const attempts = useStore((s) => s.attempts)
   const bank = banks.find((b) => b.id === bankId) ?? banks[0]
   return <div className="stack">
-    <div className="package-grid" role="group" aria-label="Paket tryout">
-      {banks.map((b, i) => {
+    {banks.length > 1 && <div className="package-grid" role="group" aria-label="Paket soal">
+      {banks.map((b) => {
         const n = attempts.filter((a) => a.bank === b.id).length
+        const size = Math.min(b.count, b.pool.length)
         return <button key={b.id} type="button" className={`package ${b.id === bank.id ? 'on' : ''}`} aria-pressed={b.id === bank.id} onClick={() => setBankId(b.id)}>
-          <span className="package-k">{only ? `Paket ${i + 1}` : i === 0 ? 'Simulasi' : `Paket ${String.fromCharCode(64 + i)}`}</span>
           <b>{b.label}</b>
-          <span className="package-meta">{Math.min(b.count, b.pool.length)} soal · ±{Math.round((Math.min(b.count, b.pool.length) * b.secPerQ) / 60)} menit · bank {b.pool.length}{n ? ` · ${n}× selesai` : ''}</span>
+          <span className="package-meta">{mode === 'exam' ? `${size} soal · ±${Math.round((size * b.secPerQ) / 60)} menit` : `${b.pool.length} soal`}{n ? ` · ${n}× dikerjakan` : ''}</span>
         </button>
       })}
-    </div>
-    <TryoutBuilder key={bank.id} pool={bank.pool} bank={bank.id} title={bank.label} defaultCount={bank.count} secPerQ={bank.secPerQ} />
-    <Card title={`Riwayat: ${bank.label}`}><AttemptHistory bank={bank.id} /></Card>
+    </div>}
+    {mode === 'exam'
+      ? <ExamStart key={bank.id} pool={bank.pool} bank={bank.id} title={bank.label} count={bank.count} secPerQ={bank.secPerQ} />
+      : <PracticeBuilder key={bank.id} pool={bank.pool} bank={bank.id} title={bank.label} />}
+    {mode === 'exam' && <Card title={`Riwayat: ${bank.label}`}><AttemptHistory bank={bank.id} /></Card>}
   </div>
 }

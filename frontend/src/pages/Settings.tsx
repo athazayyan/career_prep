@@ -1,62 +1,17 @@
 import { useRef, useState } from 'react'
 import { Cloud, CloudOff, Download, LogIn, RefreshCw, Smartphone, Upload } from 'lucide-react'
 import { Card, K, PageHead, toast } from '../components/ui'
-import { PriorityPicker, SourceList, sourceStatus } from '../components/workspace'
+import { SourceList, sourceStatus } from '../components/workspace'
 import {
-  addDays, BACKUP_KEY, DEFAULT_PROFILE, DEFAULT_TARGETS, defaultState, exportJSON, fmtDate, importJSON, replaceState, setState, todayISO, uid, useStore,
+  addDays, DEFAULT_TARGETS, defaultState, exportJSON, fmtDate, importJSON, replaceState, setState, todayISO, uid, useStore,
   type Profile, type Target,
 } from '../store'
-import { PATHWAYS, SOURCE_GROUPS } from '../data/pathways'
+import { SOURCE_GROUPS } from '../data/pathways'
 import { chooseLocalOnly, enableServer, fetchServerState, flush, pull, useSync } from '../sync'
 import { installApp, usePwa } from '../pwa'
 import { daysSinceExport } from '../today'
 
 const setSettings = (p: Partial<ReturnType<typeof defaultState>['settings']>) => setState((s) => ({ ...s, settings: { ...s.settings, ...p } }))
-
-/* ------------------------------------------------------------------ */
-/* Profile                                                             */
-/* ------------------------------------------------------------------ */
-
-export function ProfilePage() {
-  const profile = useStore((s) => s.settings.profile)
-  const [f, setF] = useState<Profile>(profile)
-  const dirty = JSON.stringify(f) !== JSON.stringify(profile)
-  const field = (k: keyof Profile, label: string, opts: { area?: boolean; type?: string } = {}) => (
-    <label className="field">{label}
-      {opts.area
-        ? <textarea rows={k === 'highlights' ? 5 : 3} value={String(f[k])} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
-        : <input type={opts.type ?? 'text'} step={opts.type === 'number' ? 0.01 : undefined} value={String(f[k])} onChange={(e) => setF({ ...f, [k]: opts.type === 'number' ? Number(e.target.value) : e.target.value })} />}
-    </label>
-  )
-  return (
-    <div>
-      <PageHead title="Personal Profile" sub="Dipakai untuk sapaan, menu profil, dan sebagai rujukan saat menulis jawaban wawancara, CV, dan motivation letter." />
-      <Card>
-        <div className="grid g2">
-          {field('name', 'Nama lengkap')}
-          {field('shortName', 'Nama panggilan (untuk sapaan)')}
-          {field('program', 'Program studi & kampus')}
-          <div className="grid g2">{field('gpa', 'IPK', { type: 'number' })}{field('graduation', 'Perkiraan lulus', { type: 'date' })}</div>
-        </div>
-        <div className="stack mt">
-          {field('thesis', 'Topik tugas akhir', { area: true })}
-          {field('skills', 'Keterampilan (pisahkan dengan koma)', { area: true })}
-          {field('highlights', 'Pencapaian & pengalaman (satu per baris)', { area: true })}
-        </div>
-        <div className="row mt">
-          <button className="primary" disabled={!dirty} onClick={() => { setSettings({ profile: f }); toast('Profil disimpan') }}>Simpan</button>
-          <button className="ghost" disabled={!dirty} onClick={() => setF(profile)}>Batalkan perubahan</button>
-          <span style={{ flex: 1 }} />
-          <button className="sm ghost" onClick={() => setF(DEFAULT_PROFILE)}>Isi dengan data awal</button>
-        </div>
-      </Card>
-    </div>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* Goals & preferences                                                 */
-/* ------------------------------------------------------------------ */
 
 function TargetsEditor() {
   const targets = useStore((s) => s.settings.targets)
@@ -87,40 +42,6 @@ function TargetsEditor() {
         <button className="sm primary" disabled={!dirty} onClick={() => { setSettings({ targets: rows.filter((r) => r.label.trim() && r.date) }); toast('Target disimpan') }}>Simpan target</button>
       </div>
       <p className="tiny faint">Ubah jenis "perkiraan" menjadi "resmi" hanya setelah ada pengumuman resmi. Target muncul di Overview dan Kalender.</p>
-    </div>
-  )
-}
-
-export function GoalsPage() {
-  const st = useStore((s) => s.settings)
-  return (
-    <div>
-      <PageHead title="Goals & Preferences" sub="Prioritas jalur, beban belajar harian, target skor, dan tanggal penting. Semua angka di Overview, My Day, dan Readiness mengikuti pengaturan ini." />
-      <div className="grid g2">
-        <Card title="Prioritas jalur">
-          <p className="small muted" style={{ marginTop: 0 }}>A = prioritas tertinggi. Huruf ditukar otomatis agar tetap unik. Urutan sidebar dan Overview mengikuti prioritas ini.</p>
-          <table className="small"><tbody>{PATHWAYS.map((p) => <tr key={p.id}><td><span className="dot" style={{ ['--c' as string]: p.color, marginRight: 8 }} />{p.name}</td><td style={{ width: 1 }}><PriorityPicker id={p.id} /></td></tr>)}</tbody></table>
-        </Card>
-        <Card title="Belajar harian">
-          <div className="stack">
-            <label className="field">Mode jam belajar per hari
-              <div className="seg">{([2, 4, 6] as const).map((m) => <button key={m} className={st.hoursMode === m ? 'on' : ''} onClick={() => setSettings({ hoursMode: m })}>{m} jam</button>)}</div>
-            </label>
-            <label className="field">Mulai hari (blok pertama di My Day)<input type="time" value={st.dayStart} onChange={(e) => e.target.value && setSettings({ dayStart: e.target.value })} /></label>
-            <label className="field">Tanggal mulai roadmap 90 hari (Senin)<input type="date" value={st.roadmapStart} onChange={(e) => e.target.value && setSettings({ roadmapStart: e.target.value })} /></label>
-          </div>
-        </Card>
-        <Card title="Target skor & verifikasi">
-          <div className="stack">
-            <label className="field">Target IELTS overall
-              <select value={st.ieltsTarget} onChange={(e) => setSettings({ ieltsTarget: Number(e.target.value) })}>{[6, 6.5, 7, 7.5, 8].map((v) => <option key={v} value={v}>{v.toFixed(1)}</option>)}</select>
-            </label>
-            <p className="tiny faint" style={{ margin: 0 }}>Syarat bahasa ETH dan UM ada di halaman jalur masing-masing (tab Requirements / Academic Requirements).</p>
-            <label className="field">Sumber dianggap perlu dicek ulang setelah (hari)<input type="number" min={7} max={365} value={st.freshnessDays} onChange={(e) => setSettings({ freshnessDays: Math.max(7, Number(e.target.value) || 60) })} /></label>
-          </div>
-        </Card>
-      </div>
-      <Card title="Target & tanggal penting" className="mt" right={<K k="perkiraan">tandai jenisnya</K>}><TargetsEditor /></Card>
     </div>
   )
 }
@@ -159,75 +80,114 @@ function download(name: string, data: unknown) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000)
 }
 
-export function BackupPage() {
+/* ------------------------------------------------------------------ */
+/* Pengaturan: three short cards, details folded away                   */
+/* ------------------------------------------------------------------ */
+
+function ProfileCard() {
+  const profile = useStore((s) => s.settings.profile)
+  const [f, setF] = useState<Profile>(profile)
+  const dirty = JSON.stringify(f) !== JSON.stringify(profile)
+  const field = (k: keyof Profile, label: string, opts: { area?: boolean; type?: string } = {}) => (
+    <label className="field">{label}
+      {opts.area
+        ? <textarea rows={3} value={String(f[k])} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+        : <input type={opts.type ?? 'text'} step={opts.type === 'number' ? 0.01 : undefined} value={String(f[k])} onChange={(e) => setF({ ...f, [k]: opts.type === 'number' ? Number(e.target.value) : e.target.value })} />}
+    </label>
+  )
+  return <Card title="Profil">
+    <div className="settings-fields">
+      {field('name', 'Nama lengkap')}
+      {field('shortName', 'Nama panggilan')}
+      {field('program', 'Program studi & kampus')}
+    </div>
+    <details className="settings-more">
+      <summary>Detail untuk CV dan wawancara</summary>
+      <div className="settings-fields">
+        <div className="grid g2">{field('gpa', 'IPK', { type: 'number' })}{field('graduation', 'Perkiraan lulus', { type: 'date' })}</div>
+        {field('thesis', 'Topik tugas akhir', { area: true })}
+        {field('skills', 'Keterampilan', { area: true })}
+        {field('highlights', 'Pencapaian (satu per baris)', { area: true })}
+      </div>
+    </details>
+    <div className="row mt">
+      <button className="primary" disabled={!dirty} onClick={() => { setSettings({ profile: f }); toast('Profil disimpan') }}>Simpan profil</button>
+      {dirty && <button className="ghost" onClick={() => setF(profile)}>Batal</button>}
+    </div>
+  </Card>
+}
+
+function StudyCard() {
+  const st = useStore((s) => s.settings)
+  return <Card title="Belajar">
+    <div className="settings-fields">
+      <div className="field">Jam belajar per hari
+        <div className="seg" role="group" aria-label="Jam belajar per hari">{([2, 4, 6] as const).map((m) => <button key={m} className={st.hoursMode === m ? 'on' : ''} aria-pressed={st.hoursMode === m} onClick={() => setSettings({ hoursMode: m })}>{m} jam</button>)}</div>
+      </div>
+      <label className="field">Target IELTS
+        <select value={st.ieltsTarget} onChange={(e) => setSettings({ ieltsTarget: Number(e.target.value) })}>{[6, 6.5, 7, 7.5, 8].map((v) => <option key={v} value={v}>{v.toFixed(1)}</option>)}</select>
+      </label>
+    </div>
+    <details className="settings-more">
+      <summary>Tanggal penting dan jadwal</summary>
+      <div className="settings-fields">
+        <div className="grid g2">
+          <label className="field">Mulai roadmap (Senin)<input type="date" value={st.roadmapStart} onChange={(e) => e.target.value && setSettings({ roadmapStart: e.target.value })} /></label>
+          <label className="field">Jam mulai belajar<input type="time" value={st.dayStart} onChange={(e) => e.target.value && setSettings({ dayStart: e.target.value })} /></label>
+        </div>
+        <TargetsEditor />
+      </div>
+    </details>
+  </Card>
+}
+
+function DataCard() {
   const sync = useSync()
   const pwa = usePwa()
   const fileRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const age = daysSinceExport()
   const server = sync.mode === 'synced' || sync.mode === 'syncing' || sync.mode === 'offline'
-  let lastExport: string | null = null
-  try { lastExport = localStorage.getItem(BACKUP_KEY) } catch { /* ignore */ }
-
   const run = async (f: () => Promise<void>) => { setBusy(true); try { await f() } catch (e) { toast(e instanceof Error ? e.message : 'Gagal') } setBusy(false) }
-
-  return (
-    <div>
-      <PageHead title="Backup & Restore" sub="Status sinkronisasi ke server PostgreSQL, ekspor/impor JSON, dan instalasi sebagai aplikasi (PWA)." />
-      <div className="grid g2">
-        <Card title="Sinkronisasi server" right={server ? <span className="badge b-resmi"><Cloud size={12} /> Terhubung</span> : <span className="badge b-perkiraan"><CloudOff size={12} /> {sync.mode === 'local' ? 'Lokal saja' : sync.mode}</span>}>
-          <table className="small"><tbody>
-            <tr><td>Status</td><td>{({ checking: 'Menghubungkan', synced: 'Tersinkron', syncing: 'Menyinkronkan', offline: 'Offline (perubahan diantrekan)', local: 'Tidak memakai server', auth: 'Perlu login' } as const)[sync.mode]}</td></tr>
-            <tr><td>Perubahan menunggu</td><td className="num">{sync.pending}</td></tr>
-            <tr><td>Sinkron terakhir</td><td className="num">{sync.lastSync ? new Date(sync.lastSync).toLocaleString('id-ID') : '–'}</td></tr>
-            {sync.error && <tr><td>Galat terakhir</td><td className="faint">{sync.error}</td></tr>}
-          </tbody></table>
-          <div className="row mt">
-            {server && <button className="sm" disabled={busy} onClick={() => run(async () => { await flush(); await pull(); toast('Sinkron selesai') })}><RefreshCw size={13} /> Sinkron sekarang</button>}
-            {server && <button className="sm" disabled={busy} onClick={() => run(async () => { const r = await fetchServerState(); download(`atha-server-${todayISO()}.json`, r.state); toast(`${r.rows} entri diunduh dari server`) })}><Download size={13} /> Unduh salinan server</button>}
-            {sync.mode === 'local' && <button className="sm primary" onClick={enableServer}><LogIn size={13} /> Hubungkan ke server</button>}
-            {server && <button className="sm ghost" onClick={() => { if (confirm('Berhenti memakai server di perangkat ini? Data lokal tetap ada, tetapi perubahan berikutnya tidak dikirim ke server.')) chooseLocalOnly() }}>Pakai lokal saja</button>}
-
-          </div>
-          <p className="tiny faint mt">Aplikasi menyimpan salinan di browser (bisa dipakai offline) dan mengirim setiap perubahan ke server saat online. Jika dua perangkat mengubah item yang sama, perubahan yang terakhir tersimpan yang dipakai.</p>
-        </Card>
-
-        <Card title="Ekspor & impor JSON">
-          <p className="small" style={{ marginTop: 0 }}>Ekspor terakhir dari perangkat ini: <b>{lastExport ? `${fmtDate(lastExport.slice(0, 10))} (${age} hari lalu)` : 'belum pernah'}</b></p>
-          {!server && (age == null || age > 14) && <div className="callout warn small mb">Data hanya ada di browser ini. Ekspor minimal tiap 2 minggu, atau hubungkan ke server.</div>}
-          <div className="row">
-            <button className="primary" onClick={() => { exportJSON(); toast('File ekspor diunduh') }}><Download size={14} /> Ekspor JSON</button>
-            <button onClick={() => fileRef.current?.click()}><Upload size={14} /> Impor JSON</button>
-            <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async (e) => {
-              const f = e.target.files?.[0]
-              if (!f) return
-              if (!confirm(`Impor akan MENGGANTI semua data saat ini${server ? ' (termasuk di server)' : ''}. Lanjutkan?`)) { e.target.value = ''; return }
-              try { toast(await importJSON(f)) } catch (err) { toast(err instanceof Error ? err.message : 'Gagal impor') }
-              e.target.value = ''
-            }} />
-          </div>
-          <p className="tiny faint mt">File ekspor berisi seluruh progres, catatan, dan draf. Simpan di tempat aman. Ekspor versi lama (v1) tetap bisa diimpor; checklist matematika lama otomatis menjadi level mastery.</p>
-          <hr />
-          <p className="small" style={{ margin: 0 }}><b>Backup server.</b> Di mesin server, jalankan:</p>
-          <pre className="small">pg_dump -Fc career_hub &gt; career_hub-$(date +%F).dump</pre>
-        </Card>
-
-        <Card title="Install sebagai aplikasi">
-          {pwa.installed ? <p className="small">Aplikasi sudah terpasang di perangkat ini.</p> : pwa.canInstall ? (
-            <button className="primary" onClick={() => void installApp()}><Smartphone size={14} /> Install ATHA</button>
-          ) : (
-            <p className="small muted" style={{ margin: 0 }}>Tombol install muncul jika browser mendukungnya (Chrome/Edge di desktop dan Android). Di iPhone/iPad: Safari → Share → Add to Home Screen. Service worker hanya aktif pada build produksi (<code>npm run build && npm start</code>), dan butuh HTTPS kecuali di localhost.</p>
-          )}
-          <p className="tiny faint mt">Setelah terpasang, tampilan dan materi tetap bisa dibuka offline. Perubahan saat offline diantrekan dan dikirim saat koneksi kembali.</p>
-        </Card>
-
-        <Card title="Reset">
-          <p className="small muted" style={{ marginTop: 0 }}>Menghapus semua progres, catatan, dan skor{server ? ' di perangkat ini dan di server' : ''}. Ekspor dulu jika perlu.</p>
-          <button className="danger" onClick={() => {
-            if (confirm('Hapus SEMUA progres, catatan, dan skor?') && confirm('Yakin? Tindakan ini tidak dapat dibatalkan.')) { replaceState(defaultState()); toast('Data direset') }
-          }}>Reset semua data</button>
-        </Card>
-      </div>
+  const status = ({ checking: 'Menghubungkan…', synced: 'Tersinkron dengan server', syncing: 'Menyinkronkan…', offline: 'Offline, perubahan menunggu dikirim', local: 'Tersimpan di browser ini saja', auth: 'Perlu login ke server' } as const)[sync.mode]
+  return <Card title="Data & sinkron">
+    <p className="settings-status">{server ? <Cloud size={16} /> : <CloudOff size={16} />} <span>{status}{sync.pending ? ` · ${sync.pending} perubahan menunggu` : ''}{sync.lastSync ? ` · terakhir ${new Date(sync.lastSync).toLocaleString('id-ID')}` : ''}</span></p>
+    {!server && (age == null || age > 14) && <p className="callout warn small">Data hanya ada di browser ini. Ekspor cadangan minimal dua minggu sekali.</p>}
+    <div className="row">
+      {server && <button disabled={busy} onClick={() => run(async () => { await flush(); await pull(); toast('Sinkron selesai') })}><RefreshCw size={15} /> Sinkron sekarang</button>}
+      {sync.mode === 'local' && <button className="primary" onClick={enableServer}><LogIn size={15} /> Hubungkan ke server</button>}
+      <button onClick={() => { exportJSON(); toast('File cadangan diunduh') }}><Download size={15} /> Ekspor cadangan</button>
+      <button onClick={() => fileRef.current?.click()}><Upload size={15} /> Impor</button>
+      <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async (e) => {
+        const f = e.target.files?.[0]
+        if (!f) return
+        if (!confirm(`Impor akan MENGGANTI semua data saat ini${server ? ' (termasuk di server)' : ''}. Lanjutkan?`)) { e.target.value = ''; return }
+        try { toast(await importJSON(f)) } catch (err) { toast(err instanceof Error ? err.message : 'Gagal impor') }
+        e.target.value = ''
+      }} />
     </div>
-  )
+    <details className="settings-more">
+      <summary>Lainnya</summary>
+      <div className="row">
+        {server && <button className="sm" disabled={busy} onClick={() => run(async () => { const r = await fetchServerState(); download(`atha-server-${todayISO()}.json`, r.state); toast(`${r.rows} entri diunduh dari server`) })}>Unduh salinan server</button>}
+        {server && <button className="sm" onClick={() => { if (confirm('Berhenti memakai server di perangkat ini?')) chooseLocalOnly() }}>Pakai lokal saja</button>}
+        {pwa.canInstall && !pwa.installed && <button className="sm" onClick={() => void installApp()}><Smartphone size={14} /> Install aplikasi</button>}
+        <a className="btn sm" href="#/settings/sources">Sumber & verifikasi</a>
+        <button className="sm danger" onClick={() => {
+          if (confirm('Hapus SEMUA progres, catatan, dan skor?') && confirm('Yakin? Tindakan ini tidak dapat dibatalkan.')) { replaceState(defaultState()); toast('Data direset') }
+        }}>Reset semua data</button>
+      </div>
+    </details>
+  </Card>
+}
+
+export default function SettingsPage() {
+  return <div className="settings">
+    <PageHead title="Pengaturan" />
+    <div className="settings-list">
+      <ProfileCard />
+      <StudyCard />
+      <DataCard />
+    </div>
+  </div>
 }

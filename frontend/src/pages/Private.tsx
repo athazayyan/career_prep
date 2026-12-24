@@ -4,8 +4,9 @@ import { GroupTabs, PathwayHeader, PathwayOverview, useGroupTab, type TabGroup }
 import { useState } from 'react'
 import { Acc, Card, Checklist, DraftBox, K, KindLegend, NotesBox, Code } from '../components/ui'
 import { InterviewPractice } from '../components/Practice'
-import { navigate } from '../store'
 import { INDUSTRY_INTERVIEW } from '../data/pathwayData'
+import { StudyEmbed } from '../components/StudyEmbed'
+import { PracticePackages } from '../components/program'
 
 const ROLES = [
   {
@@ -88,11 +89,12 @@ function SqlDrill({ d }: { d: (typeof SQL_DRILLS)[number] }) {
 }
 
 const GROUPS: TabGroup<string>[] = [
-  { id: 'overview', label: 'Overview', subs: [{ id: 'overview', label: 'Overview' }] },
-  { id: 'roles', label: 'Roles & Skills', subs: [{ id: 'peran', label: 'Peran & skill' }] },
-  { id: 'portfolio', label: 'Portfolio', subs: [{ id: 'portofolio', label: 'Portofolio' }, { id: 'cv', label: 'CV' }] },
-  { id: 'practice', label: 'Practice', subs: [{ id: 'interview', label: 'Wawancara' }, { id: 'sql', label: 'SQL drill' }] },
-  { id: 'search', label: 'Job Search', subs: [{ id: 'cari', label: 'Cari kerja' }] },
+  { id: 'overview', label: 'Ringkasan', subs: [{ id: 'overview', label: 'Ringkasan' }, { id: 'peran', label: 'Peran & skill' }] },
+  { id: 'learning', label: 'Belajar', subs: [{ id: 'coding', label: 'Coding' }, { id: 'technical', label: 'Technical skills' }, { id: 'matematika', label: 'Matematika' }, { id: 'sql', label: 'SQL drill' }] },
+  { id: 'tryout', label: 'Tryout', subs: [{ id: 'tryout', label: 'Tryout' }] },
+  { id: 'latihan', label: 'Latihan soal', subs: [{ id: 'latihan', label: 'Latihan soal' }] },
+  { id: 'interview', label: 'Wawancara', subs: [{ id: 'interview', label: 'Wawancara' }] },
+  { id: 'portfolio', label: 'Portofolio & CV', subs: [{ id: 'portofolio', label: 'Portofolio' }, { id: 'cv', label: 'CV' }, { id: 'cari', label: 'Cari kerja' }] },
 ]
 
 export default function PrivatePage() {
@@ -103,6 +105,11 @@ export default function PrivatePage() {
       <StudyModule module={CAREER_STUDY.industry} />
       <GroupTabs groups={GROUPS} value={tab} onChange={setTab} />
 
+      {tab === 'coding' && <StudyEmbed page="leetcode" />}
+      {tab === 'technical' && <StudyEmbed page="technical" />}
+      {tab === 'matematika' && <StudyEmbed page="math" />}
+      {tab === 'tryout' && <PracticePackages program="industry" mode="exam" />}
+      {tab === 'latihan' && <PracticePackages program="industry" mode="practice" />}
       {tab === 'overview' && <PathwayOverview id="industry"><div className="small"><KindLegend /></div></PathwayOverview>}
 
 
@@ -118,9 +125,9 @@ export default function PrivatePage() {
           ))}
           <Card title="Skill bersama untuk semua peran">
             <div className="row">
-              <button onClick={() => navigate('/leetcode')}>LeetCode roadmap →</button>
-              <button onClick={() => navigate('/math')}>Mathematics →</button>
-              <button onClick={() => navigate('/courses')}>Graduate Courses →</button>
+              <button onClick={() => setTab('coding')}>Coding →</button>
+              <button onClick={() => setTab('matematika')}>Matematika →</button>
+              <button onClick={() => setTab('technical')}>Technical skills →</button>
             </div>
           </Card>
         </div>

@@ -11,20 +11,11 @@ import { OJKKnowledge, SharedMap } from './OJK'
 
 const GROUPS = [...new Set(ECON_MODULES.map((m) => m.group))]
 
-export default function EconPage() {
-  const [tab, setTab] = useTab<'mastery' | 'bi' | 'ojk' | 'peta' | 'kartu'>('mastery')
+/** Economics modules with a mastery level each. Also shown inside the BI, OJK and LPS programs. */
+export function EconModules() {
   const mastery = useStore((s) => s.mastery)
   const lvl = (id: string) => mastery[`econ:${id}`] ?? 0
   return (
-    <div>
-      <PageHead id="econ" title="Financial & Economic Literacy" sub="Materi ekonomi makro, kebanksentralan, dan sektor jasa keuangan yang dipakai seleksi BI dan OJK. Satu tempat untuk materi yang sebelumnya tersebar di halaman BI dan OJK." />
-      <Tabs value={tab} onChange={setTab} tabs={[
-        { id: 'mastery', label: 'Modul & mastery' }, { id: 'bi', label: 'Kebanksentralan (BI)' }, { id: 'ojk', label: 'Sektor jasa keuangan (OJK)' },
-        { id: 'peta', label: 'Peta materi bersama' }, { id: 'kartu', label: 'Flashcard' },
-      ]} />
-
-      {tab === 'mastery' && <StudyModule module={ECON_STUDY} />}
-      {tab === 'mastery' && (
         <div className="stack">
           <div className="callout small"><K k="rekomendasi" /> Modul disusun dari nama tahap seleksi dan fungsi BI/OJK. Level mastery Anda dipakai untuk menghitung kompetensi "Ekonomi makro & kebanksentralan" dan "Regulasi sektor jasa keuangan" di Readiness.</div>
           {GROUPS.map((g) => {
@@ -47,7 +38,21 @@ export default function EconPage() {
             )
           })}
         </div>
-      )}
+        )
+}
+
+export default function EconPage() {
+  const [tab, setTab] = useTab<'mastery' | 'bi' | 'ojk' | 'peta' | 'kartu'>('mastery')
+  return (
+    <div>
+      <PageHead id="econ" title="Financial & Economic Literacy" sub="Materi ekonomi makro, kebanksentralan, dan sektor jasa keuangan yang dipakai seleksi BI dan OJK. Satu tempat untuk materi yang sebelumnya tersebar di halaman BI dan OJK." />
+      <Tabs value={tab} onChange={setTab} tabs={[
+        { id: 'mastery', label: 'Modul & mastery' }, { id: 'bi', label: 'Kebanksentralan (BI)' }, { id: 'ojk', label: 'Sektor jasa keuangan (OJK)' },
+        { id: 'peta', label: 'Peta materi bersama' }, { id: 'kartu', label: 'Flashcard' },
+      ]} />
+
+      {tab === 'mastery' && <StudyModule module={ECON_STUDY} />}
+      {tab === 'mastery' && <EconModules />}
       {tab === 'bi' && <BIKnowledge />}
       {tab === 'ojk' && <OJKKnowledge />}
       {tab === 'peta' && <SharedMap />}

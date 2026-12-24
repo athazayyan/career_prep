@@ -1,6 +1,8 @@
 import { EXTRA_BI, EXTRA_OJK, EXTRA_REASONING } from './study/questions'
 import type { Question } from './types'
 import { qBI2, qOJK2 } from './questionsBiOjk'
+import { GEN_ENGLISH, GEN_POTENSI } from './questionsGenerated'
+import { EXTRA_BI_Q, EXTRA_ENGLISH_Q, EXTRA_OJK_Q } from './questionsExtra'
 
 /*
   SEMUA SOAL DI FILE INI ADALAH SOAL LATIHAN ORISINAL buatan untuk aplikasi ini.
@@ -46,6 +48,7 @@ export const qPotensi: Question[] = [
   q('pd-ver-4', 'tpd', 'Verbal: analogi', 'medium', 'INFLASI : DAYA BELI = …', ['Hujan : Banjir', 'Erosi : Tanah', 'Gaji : Pajak', 'Bunga : Tabungan'], 1, 'Inflasi menggerus daya beli secara bertahap. Erosi juga menggerus tanah secara bertahap. Hujan : banjir adalah hubungan sebab-akibat yang menambah, sedangkan bunga justru menambah tabungan.'),
   q('pd-ver-5', 'tpd', 'Verbal: pemahaman', 'medium', 'Kalimat paling efektif adalah…', ['Para peserta-peserta diharapkan hadir tepat waktu.', 'Peserta diharapkan hadir tepat waktu.', 'Bagi peserta diharapkan untuk hadir tepat waktu.', 'Peserta-peserta sekalian diharapkan agar supaya hadir tepat waktu.'], 1, 'Opsi B ringkas dan tidak berlebihan. Opsi A rancu karena "para" dipakai bersama bentuk ulang. Opsi C membuat subjek kabur karena diawali "bagi". Opsi D boros dengan "agar supaya".'),
   ...EXTRA_REASONING,
+  ...GEN_POTENSI,
 ]
 
 /* ------------------------------------------------------------------ */
@@ -61,6 +64,8 @@ export const qEnglish: Question[] = [
   q('en-5', 'eng', 'Bahasa Inggris: grammar', 'medium', 'If the central bank ___ rates earlier, inflation would not have risen so sharply.', ['raises', 'raised', 'had raised', 'would raise'], 2, 'Ini third conditional (pengandaian masa lampau): If + past perfect, … would have + V3. Jadi "had raised".'),
   q('en-6', 'eng', 'Bahasa Inggris: grammar', 'medium', 'Neither the governor nor the deputies ___ available for comment.', ['was', 'were', 'is', 'has been'], 1, 'Dengan "neither … nor", kata kerja mengikuti subjek terdekat. Subjek terdekat "the deputies" jamak, jadi "were".'),
   q('en-7', 'eng', 'Bahasa Inggris: vocabulary', 'medium', 'Choose the word that best completes: "The bank adopted a ___ stance, signalling that further rate hikes were possible."', ['dovish', 'hawkish', 'neutral-dovish', 'accommodative'], 1, '"Hawkish" berarti condong mengetatkan kebijakan (menaikkan suku bunga) untuk melawan inflasi. "Dovish" atau "accommodative" berarti condong melonggarkan.'),
+  ...GEN_ENGLISH,
+  ...EXTRA_ENGLISH_Q,
 ]
 
 /* ------------------------------------------------------------------ */
@@ -94,6 +99,7 @@ export const qBI: Question[] = [
   q('bi-25', 'bi', 'Digitalisasi', 'medium', 'Dari sudut pandang manajemen risiko, tantangan utama ketika pembayaran digital tumbuh pesat adalah…', ['Berkurangnya kebutuhan terhadap regulasi', 'Risiko siber, fraud, perlindungan data konsumen, dan ketahanan operasional infrastruktur', 'Hilangnya kebutuhan terhadap bank sentral', 'Turunnya inklusi keuangan'], 1, 'Pertumbuhan pembayaran digital meningkatkan eksposur pada serangan siber, fraud, kebocoran data, dan gangguan sistem. Karena itu standar keamanan (misalnya pada SNAP) dan pengawasan penyelenggara penting.'),
   ...EXTRA_BI,
   ...qBI2,
+  ...EXTRA_BI_Q,
 ]
 
 /* ------------------------------------------------------------------ */
@@ -122,6 +128,7 @@ export const qOJK: Question[] = [
   q('ojk-20', 'ojk', 'Literasi keuangan', 'medium', 'Deposito memberi bunga 4% per tahun, sedangkan inflasi 5%. Secara riil, daya beli dana tersebut…', ['Naik sekitar 9%', 'Naik sekitar 1%', 'Turun sekitar 1%', 'Tidak berubah'], 2, 'Suku bunga riil ≈ 4% − 5% = −1%. Nominal dana bertambah, tetapi daya belinya turun sekitar 1% per tahun (belum memperhitungkan pajak bunga).'),
   ...EXTRA_OJK,
   ...qOJK2,
+  ...EXTRA_OJK_Q,
 ]
 
 export const ALL_QUESTIONS: Question[] = [...qPotensi, ...qEnglish, ...qBI, ...qOJK]

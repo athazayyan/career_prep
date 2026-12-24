@@ -7,7 +7,11 @@ import { Acc, Card, Checklist, K, KindLegend, NotesBox, Sources } from '../compo
 import { AttemptHistory } from '../components/Tryout'
 import { CaseStudy, InterviewPractice, type CaseStudyDef } from '../components/Practice'
 import { S } from '../data/profile'
-import { OJK_DOCS, OJK_INTERVIEW, OJK_POOL } from '../data/pathwayData'
+import { OJK_DOCS, OJK_INTERVIEW } from '../data/pathwayData'
+import { StudyEmbed } from '../components/StudyEmbed'
+import { FlashDeck } from '../components/Flashcards'
+import { KNOW_CARDS } from '../data/banks'
+import { EconModules } from './Econ'
 
 
 
@@ -40,13 +44,12 @@ const SHARED_MAP = [
 ]
 
 const GROUPS: TabGroup<string>[] = [
-  { id: 'overview', label: 'Overview', subs: [{ id: 'overview', label: 'Overview' }] },
-  { id: 'eligibility', label: 'Eligibility', subs: [{ id: 'ringkas', label: 'Jalur & syarat' }] },
-  { id: 'stages', label: 'Selection Stages', subs: [{ id: 'timeline', label: 'Timeline' }] },
-  { id: 'learning', label: 'Learning', subs: [{ id: 'materi', label: 'Materi' }, { id: 'peta', label: 'Peta materi BI + OJK' }] },
-  { id: 'practice', label: 'Practice', subs: [{ id: 'tryout', label: 'Bank soal & tryout' }, { id: 'riwayat', label: 'Riwayat & kelemahan' }, { id: 'wawancara', label: 'Wawancara' }, { id: 'kasus', label: 'Studi kasus' }] },
-  { id: 'documents', label: 'Documents', subs: [{ id: 'berkas', label: 'Checklist berkas' }] },
-  { id: 'sources', label: 'Sources', subs: [{ id: 'sources', label: 'Sources' }] },
+  { id: 'overview', label: 'Ringkasan', subs: [{ id: 'overview', label: 'Ringkasan' }, { id: 'ringkas', label: 'Jalur & syarat' }, { id: 'timeline', label: 'Timeline' }] },
+  { id: 'learning', label: 'Belajar', subs: [{ id: 'materi', label: 'Materi OJK' }, { id: 'peta', label: 'Peta materi BI + OJK' }, { id: 'ekonomi', label: 'Modul ekonomi' }, { id: 'inggris', label: 'Bahasa Inggris' }, { id: 'kartu', label: 'Flashcard' }] },
+  { id: 'tryout', label: 'Tryout', subs: [{ id: 'tryout', label: 'Tryout' }, { id: 'riwayat', label: 'Riwayat & kelemahan' }] },
+  { id: 'latihan', label: 'Latihan soal', subs: [{ id: 'latihan', label: 'Latihan soal' }] },
+  { id: 'interview', label: 'Wawancara', subs: [{ id: 'wawancara', label: 'Wawancara' }, { id: 'kasus', label: 'Studi kasus' }] },
+  { id: 'documents', label: 'Berkas', subs: [{ id: 'berkas', label: 'Checklist berkas' }, { id: 'sources', label: 'Sumber' }] },
 ]
 
 export default function OJKPage() {
@@ -130,12 +133,11 @@ export default function OJKPage() {
 
       {tab === 'peta' && <SharedMap />}
 
-      {tab === 'tryout' && (
-        <div className="stack">
-          <div className="callout small">Bank soal berisi {OJK_POOL.length} <b>soal latihan orisinal</b>. Bukan soal asli PCAM dan bukan bocoran.</div>
-          <PracticePackages program="ojk" />
-        </div>
-      )}
+      {tab === 'ekonomi' && <EconModules />}
+      {tab === 'inggris' && <StudyEmbed page="ielts" />}
+      {tab === 'kartu' && <Card title="Flashcard konsep BI & OJK"><FlashDeck deckId="bi-ojk" cards={KNOW_CARDS} /></Card>}
+      {tab === 'tryout' && <PracticePackages program="ojk" mode="exam" />}
+      {tab === 'latihan' && <PracticePackages program="ojk" mode="practice" />}
 
       {tab === 'riwayat' && (
         <Card title="Riwayat nilai & analisis kelemahan">

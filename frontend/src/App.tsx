@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import {
-  BadgeCheck, BookOpen, CalendarCheck, Compass, DatabaseBackup, Download, Moon, Search as SearchIcon, SunMedium, Sun, Target, Timer, User, X, type LucideIcon,
+  CalendarCheck, ChevronDown, Compass, Download, Moon, NotebookPen, Search as SearchIcon, Settings as SettingsIcon, SunMedium, Sun, Timer, X, type LucideIcon,
 } from 'lucide-react'
 import { ToastHost, NotesBox } from './components/ui'
 import { StudyTimer } from './components/StudyTimer'
@@ -11,31 +11,42 @@ import { isNotebookKey, notebookPages, noteRoute, noteText } from './notebook'
 import { isWordbankKey, wordEntries } from './wordbank'
 import { useSync, type SyncStatus } from './sync'
 import { applyUpdate, installApp, usePwa } from './pwa'
-import { hubItem, type HubId } from './hubs'
+import { hubItem } from './hubs'
 
 const page = (f: () => Promise<{ default: ComponentType }>) => lazy(f)
-const settings = () => import('./pages/Settings')
-const settingsPage = (k: 'ProfilePage' | 'GoalsPage' | 'SourcesPage' | 'BackupPage') => lazy(() => settings().then((m) => ({ default: m[k] })))
 const programPage = (k: 'LPSPage' | 'TelkomPage') => lazy(() => import('./pages/ProgramPages').then((m) => ({ default: m[k] })))
-const hubPage = (k: 'ProgramHub' | 'BelajarHub' | 'RencanaHub') => lazy(() => import('./pages/Hub').then((m) => ({ default: m[k] })))
 const s2 = page(() => import('./pages/S2'))
 
-type Place = 'today' | HubId
-/** Every route belongs to one of four places; the top bar shows only those four. */
-type RouteDef = { path: string; el: ComponentType; place?: Place; label?: string; alias?: string[] }
+type Place = 'today' | 'program' | 'catatan' | 'rencana'
+type Section = 'catatan' | 'kalender' | 'lamaran' | 'progres'
+/** Every route belongs to one of four places. Routes in a section share a small switch above the page. */
+type RouteDef = { path: string; el: ComponentType; place?: Place; section?: Section; label?: string; alias?: string[] }
 
 const PLACES: { id: Place; path: string; label: string; icon: LucideIcon }[] = [
   { id: 'today', path: '/today', label: 'Hari ini', icon: SunMedium },
   { id: 'program', path: '/program', label: 'Program', icon: Compass },
-  { id: 'belajar', path: '/belajar', label: 'Belajar', icon: BookOpen },
-  { id: 'rencana', path: '/rencana', label: 'Rencana', icon: CalendarCheck },
+  { id: 'catatan', path: '/notes', label: 'Catatan', icon: NotebookPen },
+  { id: 'rencana', path: '/calendar', label: 'Rencana', icon: CalendarCheck },
+]
+
+const SECTIONS: Record<Section, { path: string; label: string }[]> = {
+  catatan: [{ path: '/notes', label: 'Catatan' }, { path: '/kosakata', label: 'Kosakata' }],
+  kalender: [{ path: '/calendar', label: 'Kalender' }, { path: '/roadmap', label: 'Roadmap 90 hari' }],
+  lamaran: [{ path: '/applications', label: 'Lamaran' }, { path: '/scholarships', label: 'Beasiswa' }, { path: '/documents', label: 'Dokumen' }],
+  progres: [{ path: '/analytics', label: 'Ringkasan' }, { path: '/review', label: 'Review mingguan' }, { path: '/readiness', label: 'Kesiapan' }],
+}
+
+/** The Rencana menu: three pages, opened straight from the bar. */
+const PLAN_ITEMS: { section: Section; path: string; label: string; sub: string }[] = [
+  { section: 'kalender', path: '/calendar', label: 'Kalender', sub: 'Tugas, tenggat, dan roadmap 90 hari' },
+  { section: 'lamaran', path: '/applications', label: 'Lamaran', sub: 'Lamaran, beasiswa, dan dokumen' },
+  { section: 'progres', path: '/analytics', label: 'Progres', sub: 'Jam belajar, nilai, dan kesiapan' },
 ]
 
 const ROUTES: RouteDef[] = [
   { path: '/today', label: 'Hari ini', place: 'today', el: page(() => import('./pages/MyDay')) },
-  { path: '/overview', label: 'Overview', place: 'today', el: page(() => import('./pages/Overview')) },
-  // Program
-  { path: '/program', label: 'Program', place: 'program', el: hubPage('ProgramHub'), alias: ['/programs'] },
+  // Program: every program page holds its own study material, tryout and practice.
+  { path: '/program', label: 'Program', place: 'program', el: page(() => import('./pages/Hub')), alias: ['/programs', '/belajar', '/learn'] },
   { path: '/bi', place: 'program', el: page(() => import('./pages/BI')) },
   { path: '/ojk', place: 'program', el: page(() => import('./pages/OJK')) },
   { path: '/lps', place: 'program', el: programPage('LPSPage') },
@@ -45,41 +56,42 @@ const ROUTES: RouteDef[] = [
   { path: '/um', label: 'Studi S2 · Universiti Malaya', place: 'program', el: s2 },
   { path: '/s2/matematika', label: 'Studi S2 · Matematika', place: 'program', el: s2 },
   { path: '/s2/coding', label: 'Studi S2 · Coding', place: 'program', el: s2 },
+  { path: '/s2/ielts', label: 'Studi S2 · IELTS', place: 'program', el: s2 },
+  { path: '/s2/mata-kuliah', label: 'Studi S2 · Mata kuliah', place: 'program', el: s2 },
   { path: '/s2/gre', label: 'Studi S2 · GRE', place: 'program', el: s2, alias: ['/gre'] },
   { path: '/s2/sat', label: 'Studi S2 · SAT', place: 'program', el: s2, alias: ['/sat'] },
+  { path: '/s2/tryout', label: 'Studi S2 · Tryout', place: 'program', el: s2 },
+  { path: '/s2/latihan', label: 'Studi S2 · Latihan soal', place: 'program', el: s2 },
   { path: '/industry', place: 'program', el: page(() => import('./pages/Private')), alias: ['/private'] },
-  // Belajar
-  { path: '/belajar', label: 'Belajar', place: 'belajar', el: hubPage('BelajarHub'), alias: ['/learn'] },
-  { path: '/ielts', place: 'belajar', el: page(() => import('./pages/IELTS')) },
-  { path: '/math', place: 'belajar', el: page(() => import('./pages/Math')) },
-  { path: '/leetcode', place: 'belajar', el: page(() => import('./pages/LeetCode')) },
-  { path: '/courses', place: 'belajar', el: page(() => import('./pages/Courses')) },
-  { path: '/technical', place: 'belajar', el: page(() => import('./pages/Technical')) },
-  { path: '/econ', place: 'belajar', el: page(() => import('./pages/Econ')) },
-  { path: '/tryout', place: 'belajar', el: page(() => import('./pages/TryoutCenter')) },
-  { path: '/questions', place: 'belajar', el: page(() => import('./pages/QuestionBank')) },
-  { path: '/flashcards', place: 'belajar', el: page(() => import('./pages/FlashcardsPage')) },
-  { path: '/interview', place: 'belajar', el: page(() => import('./pages/Interview')) },
-  { path: '/mistakes', place: 'belajar', el: page(() => import('./pages/Mistakes')) },
-  { path: '/notes', place: 'belajar', el: page(() => import('./pages/Notebook')) },
-  { path: '/kosakata', place: 'belajar', el: page(() => import('./pages/Vocabulary')), alias: ['/vocab'] },
+  // Study pages still open on their own from search and links; they count as part of Program.
+  { path: '/ielts', label: 'IELTS', place: 'program', el: page(() => import('./pages/IELTS')) },
+  { path: '/math', label: 'Matematika', place: 'program', el: page(() => import('./pages/Math')) },
+  { path: '/leetcode', label: 'LeetCode', place: 'program', el: page(() => import('./pages/LeetCode')) },
+  { path: '/courses', label: 'Mata kuliah S2', place: 'program', el: page(() => import('./pages/Courses')) },
+  { path: '/technical', label: 'Technical skills', place: 'program', el: page(() => import('./pages/Technical')) },
+  { path: '/econ', label: 'Ekonomi & keuangan', place: 'program', el: page(() => import('./pages/Econ')) },
+  { path: '/tryout', label: 'Semua tryout', place: 'program', el: page(() => import('./pages/TryoutCenter')) },
+  { path: '/questions', label: 'Bank soal', place: 'program', el: page(() => import('./pages/QuestionBank')) },
+  { path: '/flashcards', label: 'Flashcards', place: 'program', el: page(() => import('./pages/FlashcardsPage')) },
+  { path: '/interview', label: 'Latihan wawancara', place: 'program', el: page(() => import('./pages/Interview')) },
+  { path: '/mistakes', label: 'Buku kesalahan', place: 'program', el: page(() => import('./pages/Mistakes')) },
+  // Catatan
+  { path: '/notes', label: 'Catatan', place: 'catatan', section: 'catatan', el: page(() => import('./pages/Notebook')) },
+  { path: '/kosakata', label: 'Kosakata', place: 'catatan', section: 'catatan', el: page(() => import('./pages/Vocabulary')), alias: ['/vocab'] },
   // Rencana
-  { path: '/rencana', label: 'Rencana', place: 'rencana', el: hubPage('RencanaHub'), alias: ['/plan'] },
-  { path: '/planner', place: 'rencana', el: page(() => import('./pages/Planner')) },
-  { path: '/roadmap', place: 'rencana', el: page(() => import('./pages/Roadmap')) },
-  { path: '/calendar', place: 'rencana', el: page(() => import('./pages/Calendar')) },
-  { path: '/scholarships', place: 'rencana', el: page(() => import('./pages/Scholarships')) },
-  { path: '/documents', place: 'rencana', el: page(() => import('./pages/Documents')) },
-  { path: '/applications', place: 'rencana', el: page(() => import('./pages/Applications')) },
-  { path: '/analytics', place: 'rencana', el: page(() => import('./pages/Analytics')) },
-  { path: '/review', place: 'rencana', el: page(() => import('./pages/Review')) },
-  { path: '/readiness', place: 'rencana', el: page(() => import('./pages/Readiness')) },
-  { path: '/journal', place: 'rencana', el: page(() => import('./pages/Journal')) },
-  // Pengaturan lives in the profile menu
-  { path: '/settings/profile', label: 'Profil', el: settingsPage('ProfilePage') },
-  { path: '/settings/goals', label: 'Tujuan & preferensi', el: settingsPage('GoalsPage'), alias: ['/settings'] },
-  { path: '/settings/sources', label: 'Sumber & verifikasi', el: settingsPage('SourcesPage') },
-  { path: '/settings/backup', label: 'Backup & sinkron', el: settingsPage('BackupPage') },
+  { path: '/calendar', label: 'Kalender', place: 'rencana', section: 'kalender', el: page(() => import('./pages/Calendar')), alias: ['/planner', '/rencana', '/plan'] },
+  { path: '/roadmap', label: 'Roadmap 90 hari', place: 'rencana', section: 'kalender', el: page(() => import('./pages/Roadmap')) },
+  { path: '/applications', label: 'Lamaran', place: 'rencana', section: 'lamaran', el: page(() => import('./pages/Applications')) },
+  { path: '/scholarships', label: 'Beasiswa', place: 'rencana', section: 'lamaran', el: page(() => import('./pages/Scholarships')) },
+  { path: '/documents', label: 'Dokumen', place: 'rencana', section: 'lamaran', el: page(() => import('./pages/Documents')) },
+  { path: '/analytics', label: 'Progres', place: 'rencana', section: 'progres', el: page(() => import('./pages/Analytics')) },
+  { path: '/review', label: 'Review mingguan', place: 'rencana', section: 'progres', el: page(() => import('./pages/Review')) },
+  { path: '/readiness', label: 'Kesiapan', place: 'rencana', section: 'progres', el: page(() => import('./pages/Readiness')) },
+  { path: '/journal', label: 'Jurnal keputusan', place: 'rencana', el: page(() => import('./pages/Journal')) },
+  { path: '/overview', label: 'Overview', place: 'today', el: page(() => import('./pages/Overview')) },
+  // Pengaturan: one page, opened from the profile menu
+  { path: '/settings', label: 'Pengaturan', el: page(() => import('./pages/Settings')), alias: ['/settings/profile', '/settings/goals', '/settings/backup'] },
+  { path: '/settings/sources', label: 'Sumber & verifikasi', el: lazy(() => import('./pages/Settings').then((m) => ({ default: m.SourcesPage }))) },
 ]
 const labelOf = (r: RouteDef) => r.label ?? hubItem(r.path)?.title ?? r.path
 
@@ -246,10 +258,7 @@ function ProfileMenu() {
       {open && (
         <div className="menu" role="menu">
           <div className="menu-head"><b>{profile.name}</b><span>{profile.program}</span></div>
-          <button role="menuitem" onClick={() => go('/settings/profile')}><User size={16} /> Profil</button>
-          <button role="menuitem" onClick={() => go('/settings/goals')}><Target size={16} /> Tujuan & preferensi</button>
-          <button role="menuitem" onClick={() => go('/settings/sources')}><BadgeCheck size={16} /> Sumber & verifikasi</button>
-          <button role="menuitem" onClick={() => go('/settings/backup')}><DatabaseBackup size={16} /><span>Backup & sinkron<small className={syncBad ? 'bad' : ''}>{syncText}</small></span></button>
+          <button role="menuitem" onClick={() => go('/settings')}><SettingsIcon size={16} /><span>Pengaturan<small className={syncBad ? 'bad' : ''}>{syncText}</small></span></button>
           <hr />
           <button role="menuitem" aria-label="Ganti tema terang/gelap" onClick={() => setState((s) => ({ ...s, theme: s.theme === 'dark' ? 'light' : 'dark' }))}>
             {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} {theme === 'dark' ? 'Tema terang' : 'Tema gelap'}
@@ -259,6 +268,35 @@ function ProfileMenu() {
       )}
     </div>
   )
+}
+
+/* ------------------------------------------------------------------ */
+/* Rencana: a dropdown, not a page                                     */
+/* ------------------------------------------------------------------ */
+
+function PlanMenu({ on, where, current }: { on: boolean; where: 'top' | 'bottom'; current?: Section }) {
+  const [open, setOpen] = useState(false)
+  const route = useRoute()
+  const [openedOn, setOpenedOn] = useState(route)
+  if (openedOn !== route) { setOpenedOn(route); setOpen(false) }
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const click = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', click); document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('mousedown', click); document.removeEventListener('keydown', key) }
+  }, [open])
+  return <div ref={ref} className={`plan-menu ${where}`}>
+    <button type="button" className={`plan-trigger ${on ? 'on' : ''}`} aria-haspopup="menu" aria-expanded={open} aria-current={on ? 'page' : undefined} onClick={() => setOpen(!open)}>
+      <CalendarCheck size={20} strokeWidth={1.8} /><span>Rencana</span><ChevronDown size={15} className="plan-caret" />
+    </button>
+    {open && <div className="menu plan-list" role="menu" aria-label="Rencana">
+      {PLAN_ITEMS.map((x) => <button key={x.path} role="menuitem" className={current === x.section ? 'current' : ''} onClick={() => { setOpen(false); navigate(x.path) }}>
+        <span>{x.label}<small>{x.sub}</small></span>
+      </button>)}
+    </div>}
+  </div>
 }
 
 /* ------------------------------------------------------------------ */
@@ -303,9 +341,11 @@ export default function App() {
   useEffect(() => { document.title = `${item ? labelOf(item) : 'Halaman tidak ditemukan'} · atha` }, [item])
 
   const Page = item?.el
-  const places = PLACES.map((p) => {
-    const Icon = p.icon
+  const sectionTabs = item?.section ? SECTIONS[item.section] : null
+  const places = (where: 'top' | 'bottom') => PLACES.map((p) => {
     const on = item?.place === p.id
+    if (p.id === 'rencana') return <PlanMenu key={p.id} on={on} where={where} current={item?.section} />
+    const Icon = p.icon
     return <a key={p.id} href={`#${p.path}`} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><Icon size={20} strokeWidth={1.8} /><span>{p.label}</span></a>
   })
   return (
@@ -313,7 +353,7 @@ export default function App() {
       <a className="skip-link" href="#main-content" onClick={(e) => { e.preventDefault(); document.getElementById('main-content')?.focus() }}>Langsung ke konten</a>
       <header className="topbar">
         <a className="brand" href="#/today" aria-label="atha, kembali ke hari ini">atha<span>.</span></a>
-        <nav className="places" aria-label="Menu utama">{places}</nav>
+        <nav className="places" aria-label="Menu utama">{places('top')}</nav>
         <div className="topbar-tools">
           <button className="search-trigger" onClick={() => setSearch(true)} aria-label="Cari"><SearchIcon size={18} /><span>Cari</span><kbd>⌘K</kbd></button>
           <button className={`timer-btn ${t.running ? 'running' : ''}`} onClick={() => setPanel(true)} aria-label="Timer, catatan & bookmark" title="Timer, catatan & bookmark">
@@ -323,13 +363,16 @@ export default function App() {
         </div>
       </header>
       <main id="main-content" className="content" tabIndex={-1}>
+        {sectionTabs && <nav className="filters section-switch" aria-label="Bagian">
+          {sectionTabs.map((x) => <a key={x.path} href={`#${x.path}`} aria-current={x.path === path ? 'page' : undefined}>{x.label}</a>)}
+        </nav>}
         <Suspense fallback={<div className="empty">Memuat…</div>}>
           {Page ? <Page key={path} /> : (
             <div className="empty">Halaman tidak ditemukan. <a href="#/">Kembali ke hari ini</a></div>
           )}
         </Suspense>
       </main>
-      <nav className="tabbar" aria-label="Menu utama (bawah)">{places}</nav>
+      <nav className="tabbar" aria-label="Menu utama (bawah)">{places('bottom')}</nav>
       {search && <Search onClose={() => setSearch(false)} />}
       {panel && <SidePanel onClose={() => setPanel(false)} />}
       {pwa.updateReady && (

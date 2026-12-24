@@ -16,10 +16,12 @@ test('Today agenda CRUD, autosave, timer navigation and theme persistence', asyn
   await page.locator('.panel.notes textarea').fill('Catatan pengujian lokal')
   await page.getByRole('button', { name: 'Mulai fokus', exact: true }).click()
   await expect(page.locator('.timer-btn')).toHaveClass(/running/)
-  await page.locator('.places a[href="#/belajar"]').click()
-  await page.locator('.hub-card[href="#/math"]').click()
-  await expect(page.locator('.page-head h1')).toHaveText('Mathematics')
-  await expect(page.locator('.places a[aria-current="page"]')).toHaveText('Belajar')
+  await page.locator('.places a[href="#/program"]').click()
+  await page.locator('.hub-card[href="#/s2"]').click()
+  await page.getByRole('tab', { name: 'Belajar', exact: true }).click()
+  await expect(page).toHaveURL(/#\/s2\/matematika$/)
+  await expect(page.locator('.embedded-page .page-head h2')).toHaveText('Mathematics')
+  await expect(page.locator('.places a[aria-current="page"]')).toHaveText('Program')
   await page.reload()
   await page.goto('/#/today')
   await expect(page.locator('.timer-row')).toHaveClass(/running/)
@@ -35,19 +37,27 @@ test('Today agenda CRUD, autosave, timer navigation and theme persistence', asyn
   await expect(page.locator('.daily-tasks')).toHaveCount(0)
   expect(errors).toEqual([])
 })
-test('every hub card and place renders without runtime errors', async ({ page }) => {
+test('every program, study section and Rencana page renders without runtime errors', async ({ page }) => {
+  test.setTimeout(150_000)
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message))
-  const paths = ['#/overview', '#/settings/profile', '#/settings/goals', '#/settings/sources', '#/settings/backup']
-  for (const hub of ['today', 'program', 'belajar', 'rencana']) {
-    await page.goto(`/#/${hub}`)
-    if (hub !== 'today') await page.locator('.hub-card').first().waitFor()
-    paths.push(`#/${hub}`, ...await page.locator('.hub-card').evaluateAll((links) => links.map((link) => link.getAttribute('href')!)))
-  }
-  expect(paths.length).toBeGreaterThan(30)
+  await page.goto('/#/program')
+  await page.locator('.hub-card').first().waitFor()
+  const programs = await page.locator('.hub-card').evaluateAll((links) => links.map((link) => link.getAttribute('href')!))
+  const paths = [
+    '#/today', '#/program', ...programs,
+    '#/bi?tab=pengetahuan', '#/bi?tab=ekonomi', '#/bi?tab=inggris', '#/bi?tab=kartu', '#/bi?tab=tryout', '#/bi?tab=latihan',
+    '#/ojk?tab=materi', '#/ojk?tab=inggris', '#/ojk?tab=latihan', '#/lps?tab=materi&materi=ekonomi', '#/telkom?tab=materi&materi=technical',
+    '#/industry?tab=coding', '#/industry?tab=technical', '#/industry?tab=matematika', '#/industry?tab=tryout',
+    '#/s2/ielts', '#/s2/mata-kuliah', '#/s2/tryout', '#/s2/latihan', '#/s2/gre',
+    '#/notes', '#/kosakata', '#/calendar', '#/roadmap', '#/applications', '#/scholarships', '#/documents', '#/analytics', '#/review', '#/readiness', '#/journal',
+    '#/ielts', '#/math', '#/leetcode', '#/courses', '#/technical', '#/econ', '#/tryout', '#/questions', '#/flashcards', '#/interview', '#/mistakes',
+    '#/overview', '#/settings', '#/settings/sources',
+  ]
   for (const path of paths) {
     await page.goto(`/${path}`)
     await expect(page.locator('.content h1').first(), path).toBeVisible()
     await expect(page.locator('.content')).not.toContainText('Halaman tidak ditemukan')
+    await expect(page.locator('.content')).not.toContainText('Memuat', { timeout: 10_000 })
   }
   expect(errors).toEqual([])
 })
@@ -55,13 +65,18 @@ test('mobile tab bar, search and responsive layout', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/'); await expect(page.locator('.today-grid')).toBeVisible()
   await expect(page.locator('.topbar .places')).toBeHidden()
-  await expect(page.locator('.tabbar a')).toHaveCount(4)
+  await expect(page.locator('.tabbar > *')).toHaveCount(4)
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
-  await page.locator('.tabbar a[href="#/belajar"]').click()
-  await expect(page.locator('.tabbar a[aria-current="page"]')).toHaveText('Belajar')
+  await page.locator('.tabbar a[href="#/program"]').click()
+  await expect(page.locator('.tabbar a[aria-current="page"]')).toHaveText('Program')
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
-  await page.locator('.hub-card[href="#/ielts"]').click()
-  await expect(page.locator('.tabbar a[aria-current="page"]')).toHaveText('Belajar')
+  await page.locator('.hub-card[href="#/bi"]').click()
+  await expect(page.locator('.tabbar a[aria-current="page"]')).toHaveText('Program')
+  await page.locator('.tabbar .plan-trigger').click()
+  await page.getByRole('menuitem', { name: /Progres/ }).click()
+  await expect(page).toHaveURL(/#\/analytics$/)
+  await expect(page.locator('.tabbar .plan-trigger')).toHaveAttribute('aria-current', 'page')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
   await page.getByRole('button', { name: 'Cari', exact: true }).click(); await page.locator('.search-input').fill('Mathematics')
   await page.locator('.search-input').press('Enter'); await expect(page.locator('.page-head h1')).toHaveText('Mathematics')
 })
@@ -103,26 +118,31 @@ test('wire adapter restores typed API records and uploads drafts using the new A
   await expect.poll(() => uploads.find((v) => v.ns === 'notes' && v.key === 'notebook:text:remote-note')?.value).toBe('Catatan disunting dari browser.')
 })
 
-test('top bar has four places, hubs filter their cards, settings live in the profile menu', async ({ page }) => {
+test('top bar has four places, Rencana opens as a menu, settings live in the profile menu', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.today-grid')).toBeVisible()
-  await expect(page.locator('.topbar .places a')).toHaveCount(4)
+  await expect(page.locator('.topbar .places > *')).toHaveCount(4)
   await expect(page.locator('.places a[aria-current="page"]')).toHaveText('Hari ini')
   await expect(page.locator('body')).toHaveCSS('font-family', /Plus Jakarta Sans/)
-  await page.locator('.places a[href="#/rencana"]').click()
-  await expect(page.locator('.hub-card')).toHaveCount(10)
-  await page.getByRole('button', { name: 'Lamaran', exact: true }).click()
-  await expect(page.locator('.hub-card')).toHaveCount(3)
-  await expect(page.getByRole('button', { name: 'Lamaran', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await page.locator('.hub-card[href="#/scholarships"]').click()
-  await expect(page.locator('.places a[aria-current="page"]')).toHaveText('Rencana')
-  await page.getByRole('button', { name: /Menu profil/ }).click()
-  await page.getByRole('menuitem', { name: /Backup & sinkron/ }).click()
-  await expect(page).toHaveURL(/#\/settings\/backup$/)
-  await expect(page.locator('.places a[aria-current="page"]')).toHaveCount(0)
-  await page.getByRole('button', { name: /Menu profil/ }).click()
-  await page.keyboard.press('Escape')
+  const plan = page.locator('.topbar .plan-trigger')
+  await plan.click()
+  await expect(page.getByRole('menuitem')).toHaveCount(3)
+  await page.getByRole('menuitem', { name: /Lamaran/ }).click()
+  await expect(page).toHaveURL(/#\/applications$/)
   await expect(page.getByRole('menu')).toBeHidden()
+  await expect(plan).toHaveAttribute('aria-current', 'page')
+  await page.locator('.section-switch a', { hasText: 'Beasiswa' }).click()
+  await expect(page).toHaveURL(/#\/scholarships$/)
+  await expect(page.locator('.section-switch a[aria-current="page"]')).toHaveText('Beasiswa')
+  await plan.click(); await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toBeHidden()
+  await page.getByRole('button', { name: /Menu profil/ }).click()
+  await page.getByRole('menuitem', { name: /Pengaturan/ }).click()
+  await expect(page).toHaveURL(/#\/settings$/)
+  await expect(page.getByRole('heading', { name: 'Pengaturan', level: 1 })).toBeVisible()
+  await expect(page.locator('.places [aria-current="page"]')).toHaveCount(0)
+  await page.goto('/#/settings/profile')
+  await expect(page).toHaveURL(/#\/settings$/)
 })
 test('wide tables do not widen the mobile page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -217,6 +237,7 @@ test('notebook keeps both text and pen strokes with a custom category', async ({
 test('vocabulary page records words and phrases with statistics', async ({ page }) => {
   await page.goto('/#/kosakata')
   await expect(page.getByRole('heading', { name: 'Kosakata', level: 1 })).toBeVisible()
+  await page.getByText('Tambah manual', { exact: true }).click()
   const form = page.getByRole('form', { name: 'Tambah kata' })
   const text = form.getByRole('textbox', { name: 'Kata atau frasa' })
   await text.fill('take into account')
@@ -244,7 +265,7 @@ test('vocabulary page records words and phrases with statistics', async ({ page 
   await page.goto('/#/today')
   await page.keyboard.press('ControlOrMeta+k')
   await page.getByPlaceholder(/Cari halaman/).fill('mitigate')
-  await page.locator('.search-results a', { hasText: 'mitigate' }).click()
+  await page.locator('.search-results a[href*="kosakata"]', { hasText: 'mitigate' }).click()
   await expect(page.getByRole('searchbox', { name: 'Cari kosakata' })).toHaveValue('mitigate')
   await expect(page.locator('.word-item')).toHaveCount(1)
 })
@@ -260,27 +281,38 @@ test('program catalog leads to LPS, Telkom and the merged S2 page with tryout pa
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('PCP LPS')
   await expect(page.locator('.places a[aria-current="page"]')).toHaveText('Program')
 
-  await page.getByRole('tab', { name: 'Materi' }).click()
+  await page.getByRole('tab', { name: 'Belajar' }).click()
   await page.getByRole('button', { name: 'Latihan soal topik ini' }).first().click()
   await expect(page.getByRole('button', { name: /Pengetahuan LPS/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Penjaminan', exact: true }).click()
+  await page.getByRole('button', { name: 'Mulai latihan' }).click()
+  await expect(page.locator('.timer')).not.toHaveClass(/low/)
+  await page.locator('.opt').first().click()
+  await expect(page.locator('.explain')).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Tryout' }).click()
+  await page.getByRole('button', { name: /PCP LPS \(campuran\)/ }).click()
+  await expect(page.locator('.exam-start')).toContainText('25 soal')
   await page.getByRole('button', { name: 'Mulai tryout' }).click()
-  await expect(page.locator('.opt').first()).toBeVisible()
+  await expect(page.locator('.qnav button')).toHaveCount(25)
+  await page.locator('.opt').first().click()
+  await expect(page.locator('.explain')).toHaveCount(0)
 
   await page.goto('/#/telkom?tab=latihan')
   await expect(page.getByRole('button', { name: /GPTP Telkom \(campuran\)/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: /AKHLAK & wawasan kebangsaan/ })).toBeVisible()
 
   await page.goto('/#/s2')
-  await page.getByRole('tab', { name: 'ETH Zürich' }).click()
+  await page.getByRole('tab', { name: 'Kampus' }).click()
   await expect(page).toHaveURL(/#\/eth$/)
   await expect(page.locator('.places a[aria-current="page"]')).toHaveText('Program')
   await expect(page.locator('.content h1')).toHaveCount(1)
   await expect(page.locator('.embedded-page h2').first()).toHaveText('ETH Zürich')
-  await page.getByRole('tab', { name: 'GRE' }).click()
+  await page.getByRole('tab', { name: 'GRE & SAT' }).click()
   await expect(page).toHaveURL(/#\/s2\/gre$/)
   await expect(page.getByRole('heading', { name: 'Format GRE General Test' })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('tab', { name: 'GRE' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: 'GRE', exact: true })).toHaveAttribute('aria-selected', 'true')
   expect(errors).toEqual([])
 })
 
@@ -305,8 +337,7 @@ test('roadmap calendar shares plans, changes and completion with the main calend
   await page.getByRole('button', { name: 'Simpan tugas' }).click()
   await expect(selected).toContainText('Mulai dari bagian Reading')
   await page.goto('/#/planner')
-  await page.getByRole('button', { name: 'Selesai', exact: true }).click()
-  await expect(page.locator('.checklist')).toContainText(target)
+  await expect(page).toHaveURL(/#\/calendar/)
 })
 
 test('scholarship details include verified dates and can prefill a calendar plan', async ({ page }) => {
@@ -335,4 +366,41 @@ test('every math topic renders display equations and selectable Python code', as
     await expect(page.locator('#numpy pre code').first()).toBeVisible()
   }
   await expect(page.locator('#numpy .hljs-keyword').first()).toBeVisible()
+})
+
+test('kosakata looks a word up, suggests the right spelling, and saves it', async ({ page }) => {
+  const sent: string[] = []
+  await page.route('https://api.dictionaryapi.dev/**', (route) => {
+    const word = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop()!)
+    sent.push(word)
+    if (word !== 'business') return route.fulfill({ status: 404, json: { title: 'No Definitions Found' } })
+    return route.fulfill({ json: [{ word: 'business', phonetic: '/ˈbɪznɪs/', phonetics: [], meanings: [
+      { partOfSpeech: 'noun', synonyms: ['commerce'], antonyms: [], definitions: [{ definition: 'The activity of buying and selling goods and services.', example: 'She works in business.' }] },
+    ] }] })
+  })
+  await page.route('https://api.datamuse.com/**', (route) => {
+    const url = new URL(route.request().url())
+    if (url.searchParams.get('sp') === 'bussiness') return route.fulfill({ json: [{ word: 'business' }, { word: 'fussiness' }] })
+    if (url.searchParams.get('rel_syn')) return route.fulfill({ json: [{ word: 'trade' }] })
+    return route.fulfill({ json: [] })
+  })
+  await page.route('https://api.mymemory.translated.net/**', (route) => {
+    const q = new URL(route.request().url()).searchParams.get('q')
+    return route.fulfill({ json: { responseStatus: 200, responseData: { translatedText: q === 'business' ? 'bisnis' : q } } })
+  })
+  await page.goto('/#/kosakata')
+  const box = page.getByRole('searchbox', { name: 'Cari kata bahasa Inggris' })
+  await box.fill('bussiness'); await box.press('Enter')
+  await expect(page.getByText('tidak ditemukan di kamus')).toBeVisible()
+  await page.locator('.lookup-miss').getByRole('button', { name: 'business', exact: true }).click()
+  const result = page.locator('.lookup-result')
+  await expect(result.getByRole('heading', { name: 'business' })).toBeVisible()
+  await expect(result).toContainText('bisnis')
+  await expect(result).toContainText('buying and selling')
+  await expect(result.getByRole('button', { name: 'commerce' })).toBeVisible()
+  await expect(result.getByRole('button', { name: 'trade' })).toBeVisible()
+  await result.getByRole('button', { name: 'Simpan ke kosakata' }).click()
+  await expect(result).toContainText('Sudah ada di daftarmu')
+  await expect(page.locator('.word-item')).toContainText('bisnis')
+  expect(sent).toEqual(['bussiness', 'business'])
 })

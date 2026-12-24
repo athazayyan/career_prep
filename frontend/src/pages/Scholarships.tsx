@@ -1,8 +1,8 @@
 import { StudyModule } from '../components/StudyModule'
 import { CAREER_STUDY } from '../data/study/career'
 import { useState } from 'react'
-import { Acc, Card, Checklist, DraftBox, K, KindLegend, NotesBox, PageHead, PriorityBadge, Sources, Tabs, useTab } from '../components/ui'
-import { ALTERNATIVE_SCHOLARSHIPS, EXCLUDED, LPDP_PREP, SCHOLARSHIPS, type SchStatus, type Scholarship } from '../data/scholarships'
+import { Acc, Card, Checklist, DraftBox, K, NotesBox, PageHead, PriorityBadge, Sources, Tabs, useTab } from '../components/ui'
+import { ALTERNATIVE_SCHOLARSHIPS, LPDP_PREP, SCHOLARSHIPS, type SchStatus, type Scholarship } from '../data/scholarships'
 import { setText, todayISO, useRoute, useStore } from '../store'
 
 const STATUS_LABEL: Record<SchStatus, string> = {
@@ -63,7 +63,7 @@ function SchCard({ s, open }: { s: Omit<Scholarship, 'dest'> & { dest: string; d
 }
 
 export default function ScholarshipsPage() {
-  const [tab, setTab] = useTab<'daftar' | 'lpdp' | 'strategi' | 'tidak'>('daftar')
+  const [tab, setTab] = useTab<'daftar' | 'lpdp'>('daftar')
   const route = useRoute()
   const program = new URLSearchParams(route.split('?')[1]).get('program')
   const [dest, setDest] = useState<'all' | 'ETH' | 'UM' | 'Umum'>('all')
@@ -77,9 +77,8 @@ export default function ScholarshipsPage() {
 
   return (
     <div>
-      <PageHead id="scholarships" title="Scholarships" sub="Panduan pendanaan untuk ETH, UM, dan pilihan magister di negara lain." />
-      <KindLegend />
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'daftar', label: `Daftar (${SCHOLARSHIPS.length})` }, { id: 'lpdp', label: 'Persiapan LPDP' }, { id: 'strategi', label: 'Strategi pendanaan' }, { id: 'tidak', label: 'Alternatif S2' }]} />
+      <PageHead id="scholarships" title="Beasiswa" sub="Pendanaan untuk ETH, UM, dan magister di negara lain." />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'daftar', label: `Daftar (${SCHOLARSHIPS.length})` }, { id: 'lpdp', label: 'Persiapan LPDP' }]} />
 
       {tab === 'daftar' && (
         <div className="stack">
@@ -96,6 +95,8 @@ export default function ScholarshipsPage() {
             <span className="small muted">{list.length} hasil</span>
           </div>
           {list.map((s) => <SchCard key={s.id} s={s} />)}
+          <h2 className="section-title">Magister di negara lain</h2>
+          {ALTERNATIVE_SCHOLARSHIPS.map((s) => <SchCard key={s.id} s={s} open={program === s.id ? true : undefined} />)}
         </div>
       )}
 
@@ -124,34 +125,6 @@ export default function ScholarshipsPage() {
         </div>
       )}
 
-      {tab === 'strategi' && (
-        <Card title="Strategi pendanaan berlapis" right={<K k="rekomendasi" />}>
-          <ol>
-            <li><b>ETH:</b> daftar MSc + ESOP pada jendela Nov 2027 (HS2028). Jika lolos admisi tanpa ESOP, gunakan LoA untuk LPDP siklus 2028.</li>
-            <li><b>UM:</b> biaya jauh lebih rendah (Master of AI RM48.073 total menurut jadwal biaya resmi). Kombinasi tabungan kerja 1 tahun + UMSS GRA bisa realistis. Status UM di LPDP harus dicek.</li>
-            <li><b>Jika lolos PCPM/PCAM:</b> ikatan dinas berlaku. S2 kemungkinan baru melalui jalur tugas belajar internal (belum terverifikasi). Putuskan prioritas Anda sebelum menandatangani.</li>
-            <li><b>Cadangan:</b> bekerja 1–2 tahun di industri (jalur Industry) sambil memperkuat profil riset, lalu daftar ulang.</li>
-          </ol>
-          <p className="small muted">Halaman ini tidak memperkirakan peluang diterima. Keputusan pendanaan bergantung pada hasil seleksi yang belum diketahui.</p>
-          <NotesBox id="sch-strategy" />
-        </Card>
-      )}
-
-      {tab === 'tidak' && (
-        <div className="stack">
-          {ALTERNATIVE_SCHOLARSHIPS.map((s) => <SchCard key={s.id} s={s} open={program === s.id ? true : undefined} />)}
-          <Card title="Program lain yang sering disebut">
-            <table>
-              <thead><tr><th>Program</th><th>Cakupan program</th></tr></thead>
-              <tbody>
-                {EXCLUDED.map((e) => (
-                  <tr key={e.name}><td>{e.src ? <a href={e.src.url} target="_blank" rel="noreferrer">{e.name}</a> : e.name}</td><td>{e.why}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        </div>
-      )}
     </div>
   )
 }

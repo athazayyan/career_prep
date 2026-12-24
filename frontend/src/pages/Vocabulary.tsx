@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
-import { BookA, Check, Pencil, Plus, Trash2, X } from 'lucide-react'
-import { Kpi } from '../components/workspace'
-import { StackedBars } from '../components/Charts'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { BookA, Check, Pencil, Plus, Search, Trash2, Volume2, X } from 'lucide-react'
+import { toast } from '../components/ui'
+import { lookup, normalWord, suggest, type LookupResult } from '../dictionary'
 import { exportJSON, fmtDate, useBrowserSaveStatus, useRoute, useStore } from '../store'
 import {
   addWord, deleteWord, findDuplicate, guessKind, saveWord, wordEntries, wordStats,
@@ -15,7 +15,6 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'belum', label: 'Belum hafal' }, { id: 'hafal', label: 'Sudah hafal' },
 ]
 const EMPTY: WordDraft = { text: '', kind: 'kata', meaning: '', example: '', source: '' }
-const shortDate = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 function WordForm({ entries, initial, editingId, onDone, onCancel }: {
   entries: WordEntry[]; initial: WordDraft; editingId?: string; onDone: (draft: WordDraft) => void; onCancel?: () => void
@@ -87,6 +86,83 @@ function WordItem({ entry, entries, editing, onEdit, onStop }: { entry: WordEntr
   </li>
 }
 
+/** Look a word up in the online dictionaries, then save it to the word bank in one click. */
+function Lookup({ entries }: { entries: WordEntry[] }) {
+  const [text, setText] = useState('')
+  const [typed, setTyped] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<LookupResult | null>(null)
+  const [askedWord, setAskedWord] = useState('')
+  const asked = useRef('')
+
+  useEffect(() => {
+    const q = text.trim()
+    if (q.length < 2 || normalWord(q) === asked.current) return
+    const ctrl = new AbortController()
+    const t = setTimeout(() => { suggest(q, ctrl.signal).then(setTyped, () => {}) }, 250)
+    return () => { clearTimeout(t); ctrl.abort() }
+  }, [text])
+
+  const run = async (word: string) => {
+    const w = normalWord(word)
+    if (!w) return
+    asked.current = w
+    setAskedWord(w); setText(w); setTyped([]); setBusy(true)
+    const r = await lookup(w)
+    if (asked.current === w) { setResult(r); setBusy(false) }
+  }
+  const entry = result?.status === 'found' ? result.entry : null
+  const saved = entry ? findDuplicate(entries, entry.word) : undefined
+  const save = () => {
+    if (!entry) return
+    const first = entry.senses[0]
+    addWord({
+      text: entry.word, kind: guessKind(entry.word),
+      meaning: [entry.translation, first?.definition].filter(Boolean).join(' — ').slice(0, 1000),
+      example: (entry.senses.find((x) => x.example)?.example ?? '').slice(0, 2000), source: 'Kamus',
+    })
+    toast(`“${entry.word}” disimpan`)
+  }
+  const chips = (words: string[]) => <span className="lookup-chips">{words.map((w) => <button key={w} type="button" className="sm" lang="en" onClick={() => void run(w)}>{w}</button>)}</span>
+
+  return <section className="card lookup" aria-labelledby="lookup-title">
+    <h2 id="lookup-title">Cari kata</h2>
+    <form className="lookup-form" role="search" onSubmit={(e) => { e.preventDefault(); void run(text) }}>
+      <input type="search" lang="en" autoComplete="off" spellCheck={false} aria-label="Cari kata bahasa Inggris" placeholder="Ketik kata bahasa Inggris, misalnya business" value={text}
+        onChange={(e) => { setText(e.target.value); if (!e.target.value.trim()) setTyped([]) }} />
+      <button className="primary" type="submit" disabled={!text.trim() || busy}><Search size={16} /> Cari</button>
+    </form>
+    {typed.length > 0 && !busy && normalWord(text) !== askedWord && <p className="lookup-typed">Saran: {chips(typed)}</p>}
+
+    <div aria-live="polite">
+      {busy && <p className="muted">Mencari “{askedWord}”…</p>}
+      {!busy && result?.status === 'error' && <p className="callout warn small">Kamus online tidak bisa dihubungi. Periksa koneksi internet lalu coba lagi.</p>}
+      {!busy && result?.status === 'notfound' && <div className="lookup-miss">
+        <p className="lookup-miss-title">“<b lang="en">{result.word}</b>” tidak ditemukan di kamus.</p>
+        {result.suggestions.length > 0 ? <p>Maksud kamu: {chips(result.suggestions)}</p> : <p className="small muted">Periksa ejaannya, atau tulis sendiri lewat “Tambah manual”.</p>}
+      </div>}
+      {!busy && entry && <article className="lookup-result" lang="en">
+        <div className="lookup-head">
+          <h3>{entry.word}</h3>
+          {entry.phonetic && <span className="lookup-phon">{entry.phonetic}</span>}
+          {entry.audio && <button type="button" className="icon-btn" aria-label={`Dengarkan pengucapan ${entry.word}`} onClick={() => { void new Audio(entry.audio).play().catch(() => {}) }}><Volume2 size={18} /></button>}
+        </div>
+        {entry.translation && <p className="lookup-tr" lang="id"><span>Arti</span> {entry.translation}</p>}
+        {entry.senses.length > 0 && <ol className="lookup-senses">{entry.senses.map((x, i) => <li key={i}>
+          <span className="lookup-pos" lang="id">{x.pos}</span> {x.definition}
+          {x.example && <q>{x.example}</q>}
+        </li>)}</ol>}
+        {entry.synonyms.length > 0 && <p className="lookup-rel"><span lang="id">Kata lain</span> {chips(entry.synonyms)}</p>}
+        {entry.antonyms.length > 0 && <p className="lookup-rel"><span lang="id">Lawan kata</span> {chips(entry.antonyms)}</p>}
+        <div className="row" lang="id">
+          {saved ? <span className="small muted"><Check size={15} /> Sudah ada di daftarmu</span> : <button type="button" className="primary" onClick={save}><Plus size={16} /> Simpan ke kosakata</button>}
+        </div>
+      </article>}
+    </div>
+    <p className="tiny faint lookup-note">Kata yang dicari dikirim ke Free Dictionary API, Datamuse, dan MyMemory.</p>
+  </section>
+}
+
 export default function Vocabulary() {
   const notes = useStore((s) => s.notes)
   const savedInBrowser = useBrowserSaveStatus()
@@ -112,47 +188,28 @@ export default function Vocabulary() {
     })
   }, [entries, q, filter])
 
-  const learnedPct = stats.total ? Math.round((stats.learned / stats.total) * 100) : 0
-  const chart = stats.perWeek.map((w) => ({ label: shortDate(w.start), values: { kata: w.kata, frasa: w.frasa } }))
-
   return <div className="vocab-page">
     <header className="vocab-heading">
-      <div><h1>Kosakata</h1><p>Catat kata dan frasa baru yang kamu temukan saat membaca, mendengar, atau belajar.</p></div>
+      <h1>Kosakata</h1>
+      <p aria-label="Statistik kosakata" role="region">{stats.total} tersimpan · {stats.kata} kata · {stats.frasa} frasa · {stats.learned} dari {stats.total} sudah hafal</p>
     </header>
     {!savedInBrowser && <p className="vocab-warning" role="status">Browser gagal menyimpan perubahan. <button className="ghost sm" type="button" onClick={exportJSON}>Unduh cadangan</button></p>}
 
-    <section aria-label="Statistik kosakata" className="grid g4 mb">
-      <Kpi label="Total temuan" value={stats.total} sub={`${stats.kata} kata · ${stats.frasa} frasa`} />
-      <Kpi label="Minggu ini" value={stats.thisWeek} unit="baru" sub={`Hari ini ${stats.today}`} />
-      <Kpi label="Sudah hafal" value={learnedPct} unit="%" sub={`${stats.learned} dari ${stats.total}`} />
-      <Kpi label="Beruntun" value={stats.streak} unit="hari" sub={stats.streak ? 'hari berturut-turut menambah' : 'tambah satu hari ini'} />
-    </section>
+    <Lookup entries={entries} />
 
-    <div className="grid g-main mb">
-      <section className="card" aria-labelledby="word-add-title">
-        <div className="card-head"><h2 id="word-add-title">Tambah temuan baru</h2></div>
-        <WordForm entries={entries} initial={EMPTY} onDone={(draft) => addWord(draft)} />
-        <datalist id="word-sources">{sources.map((s) => <option key={s} value={s} />)}</datalist>
-      </section>
-      <section className="card" aria-labelledby="word-chart-title">
-        <div className="card-head"><h2 id="word-chart-title">Temuan per minggu</h2><span className="tiny faint">8 minggu terakhir</span></div>
-        {stats.total
-          ? <StackedBars data={chart} keys={['kata', 'frasa']} labels={{ kata: 'Kata', frasa: 'Frasa' }} height={180} />
-          : <div className="empty">Belum ada data. Grafik muncul setelah kamu menambah kata pertama.</div>}
-        {stats.topSources.length > 0 && <div className="word-sources">
-          <b className="small">Sumber terbanyak</b>
-          <ul>{stats.topSources.map(([s, n]) => <li key={s}><span>{s}</span><span className="num">{n}</span></li>)}</ul>
-        </div>}
-      </section>
-    </div>
+    <details className="card manual-add">
+      <summary>Tambah manual</summary>
+      <WordForm entries={entries} initial={EMPTY} onDone={(draft) => addWord(draft)} />
+      <datalist id="word-sources">{sources.map((s) => <option key={s} value={s} />)}</datalist>
+    </details>
 
     <section className="card" aria-labelledby="word-list-title">
       <div className="card-head">
-        <h2 id="word-list-title">Daftar ({visible.length}{visible.length !== stats.total ? ` dari ${stats.total}` : ''})</h2>
+        <h2 id="word-list-title">Daftarku ({visible.length}{visible.length !== stats.total ? ` dari ${stats.total}` : ''})</h2>
       </div>
       <div className="word-toolbar">
         <div className="word-search">
-          <input type="search" aria-label="Cari kosakata" placeholder="Cari kata, arti, contoh, atau sumber…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" aria-label="Cari kosakata" placeholder="Cari di daftarku…" value={q} onChange={(e) => setQ(e.target.value)} />
           {q && <button type="button" className="icon-btn" aria-label="Hapus pencarian" onClick={() => setQ('')}><X size={14} /></button>}
         </div>
         <div className="row" role="group" aria-label="Filter kosakata">
@@ -160,7 +217,7 @@ export default function Vocabulary() {
         </div>
       </div>
       {entries.length === 0
-        ? <div className="vocab-empty"><BookA size={32} strokeWidth={1.5} /><h2>Belum ada kosakata</h2><p>Tulis kata atau frasa pertama di formulir di atas.</p></div>
+        ? <div className="vocab-empty"><BookA size={32} strokeWidth={1.5} /><h2>Belum ada kosakata</h2><p>Cari kata di atas lalu simpan, atau tulis sendiri.</p></div>
         : visible.length === 0
           ? <p className="small muted">Tidak ada yang cocok dengan pencarian atau filter ini.</p>
           : <ul className="word-list">{visible.map((e) => <WordItem key={e.id} entry={e} entries={entries} editing={editing === e.id} onEdit={() => setEditing(e.id)} onStop={() => setEditing(null)} />)}</ul>}

@@ -27,6 +27,4 @@ function HubPage({ id }: { id: HubId }) {
   </div>
 }
 
-export const ProgramHub = () => <HubPage id="program" />
-export const BelajarHub = () => <HubPage id="belajar" />
-export const RencanaHub = () => <HubPage id="rencana" />
+export default function ProgramHub() { return <HubPage id="program" /> }

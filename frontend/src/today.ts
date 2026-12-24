@@ -143,7 +143,7 @@ export function agenda(s: AppState, from: string, to: string): AgendaItem[] {
     const deadline = scholarship.deadline
     if (deadline && inRange(deadline.date)) out.push({
       id: `scholarship:${scholarship.id}`, date: deadline.date, label: `Pendaftaran ${scholarship.name}`,
-      kind: 'target', color: 'var(--good)', route: `/scholarships?tab=tidak&program=${scholarship.id}`, sub: `resmi · ${deadline.time}`,
+      kind: 'target', color: 'var(--good)', route: `/scholarships?program=${scholarship.id}`, sub: `resmi · ${deadline.time}`,
     })
   }
   for (const a of s.applications) {

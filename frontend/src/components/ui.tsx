@@ -56,14 +56,15 @@ export function Sources({ items, title = 'Sumber' }: { items: Src[]; title?: str
 export const EmbeddedPage = createContext(false)
 
 export function PageHead({ title, sub, children, id }: { title: string; sub?: ReactNode; children?: ReactNode; id?: string }) {
-  const Title = useContext(EmbeddedPage) ? 'h2' : 'h1'
+  const embedded = useContext(EmbeddedPage)
+  const Title = embedded ? 'h2' : 'h1'
   return (
     <div className="page-head">
       <div className="spread">
         <Title>{title}</Title>
         <div className="row">
           {children}
-          {id && <BookmarkBtn id={`page:${id}`} title={title} route={window.location.hash.slice(1)} />}
+          {id && !embedded && <BookmarkBtn id={`page:${id}`} title={title} route={window.location.hash.slice(1)} />}
         </div>
       </div>
       {sub && <p>{sub}</p>}
@@ -109,12 +110,25 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
 }
 
 /** Tabs whose selection is remembered in the URL query (?tab=) so reload / bookmark keeps place */
+/** Which URL parameter page tabs use. A page embedded inside a program page uses `sub`,
+    so it keeps its own tab without overwriting the program's `tab`. */
+export const TabParam = createContext<'tab' | 'sub'>('tab')
+
+/** Write one tab parameter to the hash. A program-level `tab` change starts clean;
+    an embedded `sub` change keeps the program's `tab` and `materi`. */
+export function writeTabParam(key: 'tab' | 'sub' | 'materi', value: string) {
+  const [path, query] = window.location.hash.slice(1).split('?')
+  const old = new URLSearchParams(query)
+  const next = new URLSearchParams()
+  if (key !== 'tab') for (const k of key === 'sub' ? ['tab', 'materi'] : ['tab']) { const v = old.get(k); if (v) next.set(k, v) }
+  next.set(key, value)
+  window.history.replaceState(null, '', `#${path}?${next}`)
+}
+export const readTabParam = (key: string) => new URLSearchParams(window.location.hash.split('?')[1]).get(key)
+
 export function useTab<T extends string>(def: T): [T, (t: T) => void] {
-  const read = () => {
-    const q = window.location.hash.split('?')[1]
-    const v = new URLSearchParams(q).get('tab')
-    return (v as T) || def
-  }
+  const key = useContext(TabParam)
+  const read = () => (readTabParam(key) as T) || def
   const [tab, setTab] = useState<T>(read)
   useEffect(() => {
     const on = () => setTab(read())
@@ -122,11 +136,7 @@ export function useTab<T extends string>(def: T): [T, (t: T) => void] {
     return () => window.removeEventListener('hashchange', on)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const change = (t: T) => {
-    const [path] = window.location.hash.slice(1).split('?')
-    window.history.replaceState(null, '', `#${path}?tab=${t}`)
-    setTab(t)
-  }
+  const change = (t: T) => { writeTabParam(key, t); setTab(t) }
   return [tab, change]
 }
 

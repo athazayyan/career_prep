@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronRight, ExternalLink, RotateCcw } from 'lucide-react'
-import { BookmarkBtn, Card, EmbeddedPage, K, NotesBox, Progress } from './ui'
+import { BookmarkBtn, Card, EmbeddedPage, K, NotesBox, Progress, readTabParam, TabParam, writeTabParam } from './ui'
 import {
   daysBetween, fmtDate, MASTERY_LABELS, setMastery, setState, todayISO, useStore,
   type AppState, type Mastery, type PathwayId, type PriorityLetter,
@@ -75,9 +75,10 @@ export function GroupTabs<T extends string>({ groups, value, onChange }: { group
 
 /** useTab variant that falls back to `def` when ?tab= is not one of the valid ids. */
 export function useGroupTab<T extends string>(groups: TabGroup<T>[], def: T): [T, (t: T) => void] {
+  const key = useContext(TabParam)
   const valid = groups.flatMap((g) => g.subs.map((s) => s.id)) as string[]
   const read = () => {
-    const v = new URLSearchParams(window.location.hash.split('?')[1]).get('tab')
+    const v = readTabParam(key)
     return (v && valid.includes(v) ? v : def) as T
   }
   const [tab, setTab] = useState<T>(read)
@@ -87,11 +88,7 @@ export function useGroupTab<T extends string>(groups: TabGroup<T>[], def: T): [T
     return () => window.removeEventListener('hashchange', on)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const change = (t: T) => {
-    const [path] = window.location.hash.slice(1).split('?')
-    window.history.replaceState(null, '', `#${path}?tab=${t}`)
-    setTab(t)
-  }
+  const change = (t: T) => { writeTabParam(key, t); setTab(t) }
   return [tab, change]
 }
 

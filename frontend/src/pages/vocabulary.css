@@ -46,3 +46,36 @@ label.small.word-learned { display: inline-flex; flex-direction: row; align-item
   .word-actions { align-self: flex-end; }
   .word-form input, .word-form textarea, .word-search input { font-size: 16px; }
 }
+
+/* Dictionary lookup */
+.vocab-page { display: grid; gap: 20px; }
+.vocab-page .card + .card { margin-top: 0; }
+.vocab-heading { margin-bottom: 0; }
+.vocab-heading p { font-size: 15px; }
+.lookup h2 { margin: 0 0 14px; }
+.lookup-form { display: flex; gap: 8px; }
+.lookup-form input { flex: 1; min-width: 0; min-height: 48px; font-size: 18px; padding: 8px 14px; }
+.lookup-form .primary { min-height: 48px; padding: 8px 18px; }
+.lookup-typed, .lookup-miss p, .lookup-rel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
+.lookup-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.lookup-chips button { font-weight: 600; }
+.lookup-miss { margin-top: 16px; }
+.lookup-result { margin-top: 18px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg); }
+.lookup-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.lookup-head h3 { margin: 0; font-size: 30px; letter-spacing: -.03em; }
+.lookup-phon { color: var(--text-3); font-size: 16px; }
+.lookup-tr { margin: 10px 0 0; font-size: 17px; font-weight: 600; }
+.lookup-tr span, .lookup-rel > span:first-child { display: inline-block; min-width: 82px; font-size: 13px; font-weight: 700; color: var(--accent-text); }
+.lookup-senses { margin: 14px 0 0; padding-left: 20px; }
+.lookup-senses li { margin: 0 0 10px; line-height: 1.6; }
+.lookup-pos { margin-right: 6px; padding: 1px 8px; border-radius: 8px; background: var(--purple-soft); font-size: 12px; font-weight: 700; font-style: normal; }
+.lookup-senses q { display: block; margin-top: 2px; color: var(--text-2); font-style: italic; }
+.lookup-result > .row { margin-top: 16px; }
+.lookup-note { margin: 14px 0 0; }
+.manual-add > summary { cursor: pointer; font-weight: 700; }
+.manual-add[open] > summary { margin-bottom: 14px; }
+@media (max-width: 620px) {
+  .lookup-form input { font-size: 16px; }
+  .lookup-head h3 { font-size: 26px; }
+}
+.lookup-miss p.lookup-miss-title { display: block; }

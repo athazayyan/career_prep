@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { CalendarBoard } from '../components/CalendarBoard'
 import { calendarDate } from '../today'
-import { Card, Checklist, K, NotesBox, PageHead, Progress, Tabs, toast, useTab } from '../components/ui'
-import { ALLOC, DAY_TEMPLATES, SUDDEN_PROTOCOL, WEEKS, type Week } from '../data/roadmap'
+import { Card, Checklist, K, PageHead, Progress, Tabs, toast, useTab } from '../components/ui'
+import { ALLOC, WEEKS, type Week } from '../data/roadmap'
 import { addDays, daysBetween, fmtDate, setState, todayISO, TRACKS, useRoute, useStore, type AppState, type WeekEval } from '../store'
 
 export function currentWeek(start: string): number {
@@ -90,7 +90,7 @@ export function WeeklyEval({ week }: { week: number }) {
 }
 
 export default function RoadmapPage() {
-  const [tab, setTab] = useTab<'minggu' | 'kalender' | 'harian' | 'evaluasi' | 'catchup' | 'darurat'>('minggu')
+  const [tab, setTab] = useTab<'minggu' | 'kalender' | 'catchup'>('minggu')
   const route = useRoute()
   const settings = useStore((s) => s.settings)
   const checks = useStore((s) => s.checks)
@@ -136,8 +136,7 @@ export default function RoadmapPage() {
       {tab !== 'kalender' && overview}
 
       <Tabs value={tab} onChange={setTab} tabs={[
-        { id: 'minggu', label: 'Target mingguan' }, { id: 'kalender', label: 'Kalender' }, { id: 'harian', label: 'Jadwal harian' },
-        { id: 'catchup', label: `Catch-up (${backlog.length})` }, { id: 'darurat', label: 'Seleksi mendadak' },
+        { id: 'minggu', label: 'Target mingguan' }, { id: 'kalender', label: 'Kalender roadmap' }, { id: 'catchup', label: `Tertunda (${backlog.length})` },
       ]} />
 
       {tab === 'minggu' && (
@@ -153,45 +152,10 @@ export default function RoadmapPage() {
         <CalendarBoard key={calendarDay} initialDate={calendarDay} roadmap />
       </>}
 
-      {tab === 'harian' && (
-        <div className="stack">
-          <Card title={`Alokasi mode ${mode} jam/hari`}>
-            <HoursThisWeek start={settings.roadmapStart} week={cwClamped} mode={mode} />
-            <p className="small muted mt">Jam "tercatat" berasal dari timer belajar (timer di topbar atau My Day) atau Study Planner. Pastikan memilih track yang benar saat mencatat.</p>
-          </Card>
-          <div className="grid g3">
-            {DAY_TEMPLATES[mode].map((d) => (
-              <Card key={d.day} title={d.day} right={<span className="small muted num">{d.blocks.reduce((a, b) => a + b.min, 0)} mnt</span>}>
-                <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>
-                  {d.blocks.map((b, i) => <li key={i}><b>{trackLabel(b.track)}</b> · {b.min} mnt: {b.what}</li>)}
-                </ul>
-              </Card>
-            ))}
-            <Card title="Minggu"><p className="small">Istirahat penuh. Opsional: 15 menit vocab ringan jika ingin. Jangan mengejar backlog di hari ini.</p></Card>
-          </div>
-          <Card title="Prinsip jadwal" right={<K k="rekomendasi" />}>
-            <ul className="small">
-              <li>Deep work (TA, Writing) di jam energi tertinggi Anda.</li>
-              <li>Hari kuliah/praktikum padat: pakai versi 2 jam tanpa rasa bersalah, dan tulis alasannya di evaluasi.</li>
-              <li>Prioritas saat waktu kurang: <b>TA &gt; seleksi aktif (BI/OJK) &gt; IELTS &gt; LeetCode/Math</b>. Jika belum ada seleksi aktif, IELTS naik ke posisi dua.</li>
-            </ul>
-          </Card>
-        </div>
-      )}
-
-      {tab === 'evaluasi' && <div className="callout">Evaluasi mingguan sekarang ada di halaman <a href="#/review">Weekly Review</a>.</div>}
-
       {tab === 'catchup' && (
         <div className="stack">
-          <Card title="Aturan catch-up" right={<K k="rekomendasi" />}>
-            <ol className="small">
-              <li>Catch-up maksimal <b>20% waktu</b> minggu berjalan, di blok terakhir hari Sabtu.</li>
-              <li>Pilih maksimal 2 item backlog per minggu, utamakan yang terkait seleksi/tenggat terdekat.</li>
-              <li>Backlog lebih dari 2 minggu: <b>hapus atau kecilkan</b> targetnya, jangan ditumpuk. Catat keputusan di evaluasi.</li>
-              <li>Jika backlog &gt; 6 item, turunkan mode jam atau kurangi target minggu depan. Ini sinyal rencana terlalu padat, bukan kegagalan.</li>
-            </ol>
-          </Card>
-          <Card title={`Backlog (${backlog.length})`}>
+          <p className="small muted">Kejar maksimal 2 target tertunda per minggu. Yang tertunda lebih dari 2 minggu: kecilkan atau hapus.</p>
+          <Card title={`Target tertunda (${backlog.length})`}>
             {backlog.length === 0 && <p className="small muted">Tidak ada backlog. Bagus!</p>}
             {backlog.length > 0 && (
               <ul className="checklist">
@@ -212,18 +176,6 @@ export default function RoadmapPage() {
         </div>
       )}
 
-      {tab === 'darurat' && (
-        <div className="stack">
-          <div className="callout warn">Gunakan protokol ini jika PCPM/OJK atau seleksi lain diumumkan tiba-tiba. Jadwal tahapan selalu mengikuti pengumuman resmi; aplikasi ini tidak mengetahui tanggal seleksi yang belum diumumkan.</div>
-          <Card title="Protokol prioritas saat seleksi diumumkan" right={<K k="rekomendasi" />}>
-            <table>
-              <thead><tr><th>Fase</th><th>Tindakan</th></tr></thead>
-              <tbody>{SUDDEN_PROTOCOL.map((p) => <tr key={p.when}><td><b>{p.when}</b></td><td className="small">{p.what}</td></tr>)}</tbody>
-            </table>
-          </Card>
-          <Card title="Catatan seleksi aktif"><NotesBox id="roadmap-sudden" placeholder="Tanggal-tanggal penting dari pengumuman, link resmi, status tiap tahap…" /></Card>
-        </div>
-      )}
     </div>
   )
 }

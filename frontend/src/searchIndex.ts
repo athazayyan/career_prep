@@ -83,7 +83,7 @@ export const SEARCH_INDEX: SearchItem[] = [
   ...MATH_TOPICS.map((t) => ({ kind: 'Math', title: t.title, route: '/math', sub: t.area })),
   ...LC_TOPICS.map((t) => ({ kind: 'LeetCode', title: t.title, route: '/leetcode', sub: t.problems.map((p) => p.title).join(', ') })),
   ...COURSES.map((c) => ({ kind: `Kuliah ${c.uni}`, title: c.title, route: '/courses', sub: c.official })),
-  ...ALTERNATIVE_SCHOLARSHIPS.map((s) => ({ kind: 'Beasiswa', title: s.name, route: '/scholarships?tab=tidak&program=' + s.id, sub: s.dest })),
+  ...ALTERNATIVE_SCHOLARSHIPS.map((s) => ({ kind: 'Beasiswa', title: s.name, route: '/scholarships?program=' + s.id, sub: s.dest })),
   ...SCHOLARSHIPS.map((s) => ({ kind: 'Beasiswa', title: s.name, route: '/scholarships', sub: s.provider })),
   ...[...ALL_QUESTIONS, ...qMath, ...qLC].map((q) => ({ kind: 'Soal', title: q.prompt.slice(0, 110), route: q.bank === 'math' ? '/math?tab=quiz' : q.bank === 'lc' ? '/leetcode?tab=quiz' : '/tryout', sub: `${q.bank} · ${q.topic}` })),
 ]

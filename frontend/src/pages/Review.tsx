@@ -2,12 +2,10 @@ import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Card, K, PageHead, Progress, toast } from '../components/ui'
 import { Kpi } from '../components/workspace'
-import { HoursThisWeek, weekProgress } from './Roadmap'
+import { weekProgress } from './Roadmap'
 import { WEEKS } from '../data/roadmap'
 import { addDays, daysBetween, fmtDate, setState, todayISO, TRACKS, useStore, type WeekEval } from '../store'
-import { currentWeek, minutesIn, weekRange, weeklyGoalHours } from '../today'
-import { allReadiness } from '../readiness'
-import { pathwayById } from '../data/pathways'
+import { minutesIn, weekRange, weeklyGoalHours } from '../today'
 
 function EvalForm({ k, defaults }: { k: string; defaults: Partial<WeekEval> }) {
   const saved = useStore((s) => s.weekly[k])
@@ -51,13 +49,12 @@ export default function ReviewPage() {
   const rmWeek = Math.floor(daysBetween(s.settings.roadmapStart, mon) / 7) + 1
   const rw = rmWeek >= 1 && rmWeek <= 12 ? WEEKS[rmWeek - 1] : null
   const rp = rw ? weekProgress(s.checks, rw) : null
-  const ready = allReadiness(s)
   const byTrack = TRACKS.map((t) => ({ t, m: minutesIn(s, mon, sun, t.id) })).filter((x) => x.m > 0)
   const history = Object.entries(s.weekly).filter(([k2, v]) => v.savedAt && (k2.startsWith('cal:') || k2.startsWith('w'))).sort((a, b) => (b[1].savedAt ?? '').localeCompare(a[1].savedAt ?? ''))
 
   return (
     <div>
-      <PageHead id="review" title="Weekly Review" sub="Evaluasi tiap akhir pekan: apa yang tercapai, apa yang menghambat, dan penyesuaian untuk minggu depan. Angka di atas dihitung otomatis dari data minggu itu.">
+      <PageHead id="review" title="Review mingguan" sub="Apa yang berhasil, apa yang menghambat, dan apa yang diubah minggu depan.">
         <div className="row">
           <button className="icon-btn" onClick={() => setOffset(offset - 1)} aria-label="Minggu sebelumnya"><ChevronLeft size={16} /></button>
           <span className="small num">{fmtDate(mon)} – {fmtDate(sun)}</span>
@@ -80,20 +77,8 @@ export default function ReviewPage() {
               <table className="small"><tbody>{byTrack.map(({ t, m }) => <tr key={t.id}><td><span className="dot" style={{ ['--c' as string]: `var(--t-${t.id})`, marginRight: 8 }} />{t.label}</td><td className="num">{(m / 60).toFixed(1)} j</td></tr>)}</tbody></table>
             )}
           </Card>
-          <Card title="Readiness saat ini" right={<a className="small" href="#/readiness">Detail →</a>}>
-            {ready.map((r) => (
-              <div key={r.id} style={{ margin: '8px 0' }}>
-                <div className="spread small"><span>{pathwayById(r.id).name}</span><span className="num">{Math.round(r.value * 100)}%</span></div>
-                <Progress value={r.value * 100} color={pathwayById(r.id).color} />
-              </div>
-            ))}
-          </Card>
         </div>
       </div>
-
-      {offset === 0 && currentWeek(s.settings.roadmapStart) >= 1 && currentWeek(s.settings.roadmapStart) <= 12 && (
-        <Card title={`Alokasi jam roadmap (mode ${s.settings.hoursMode} jam/hari)`} className="mt"><HoursThisWeek start={s.settings.roadmapStart} week={currentWeek(s.settings.roadmapStart)} mode={s.settings.hoursMode} /></Card>
-      )}
 
       <Card title="Riwayat review" className="mt" right={<K k="rekomendasi">tinjau tiap 4 minggu</K>}>
         {history.length === 0 ? <p className="small faint">Belum ada review tersimpan.</p> : (
