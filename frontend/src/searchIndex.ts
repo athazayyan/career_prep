@@ -12,6 +12,7 @@ const PAGES: SearchItem[] = [
   { kind: 'Halaman', title: 'My Day', route: '/today', sub: 'timeline blok belajar, sesi fokus, tugas hari ini' },
   { kind: 'Halaman', title: 'Study Planner', route: '/planner', sub: 'tugas, timer, pomodoro' },
   { kind: 'Halaman', title: 'Catatan', route: '/notes', sub: 'teks, tulisan tangan, kategori' },
+  { kind: 'Halaman', title: 'Kosakata', route: '/kosakata', sub: 'kata & frasa baru, statistik' },
   { kind: 'Halaman', title: 'Roadmap 90 Hari', route: '/roadmap', sub: 'target mingguan, jadwal harian 2/4/6 jam, catch-up' },
   { kind: 'Halaman', title: 'Bank Indonesia (PCPM)', route: '/bi', sub: 'syarat, timeline, materi, tryout, wawancara, kasus' },
   { kind: 'Halaman', title: 'OJK (PCAM)', route: '/ojk', sub: 'syarat, tahapan, materi, tryout, wawancara' },

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import {
-  Award, BadgeCheck, BookOpen, Briefcase, CalendarCheck, CalendarDays, ChartColumn, ChevronDown, ClipboardCheck, Cloud, CloudOff,
+  Award, BadgeCheck, BookA, BookOpen, Briefcase, CalendarCheck, CalendarDays, ChartColumn, ChevronDown, ClipboardCheck, Cloud, CloudOff,
   CodeXml, DatabaseBackup, Download, FileCheck, Gauge, GraduationCap, Landmark, Languages, Layers, LayoutDashboard, Library,
   Map as MapIcon, Menu, MessagesSquare, Moon, NotebookPen, PanelLeftClose, RefreshCw, Scale, School, Search as SearchIcon,
   Send, ShieldCheck, Sigma, Sun, SunMedium, Target, Timer, TrendingUp, User, X, type LucideIcon,
@@ -11,6 +11,7 @@ import { navigate, setState, toggleBookmark, useRoute, useStore, type PathwayId 
 import { useTimer } from './timer'
 import { SEARCH_INDEX, type SearchItem } from './searchIndex'
 import { isNotebookKey, notebookPages, noteRoute, noteText } from './notebook'
+import { isWordbankKey, wordEntries } from './wordbank'
 import { useSync, type SyncStatus } from './sync'
 import { applyUpdate, installApp, usePwa } from './pwa'
 
@@ -27,6 +28,7 @@ const NAV: NavGroup[] = [
     { path: '/today', label: 'Hari ini', icon: SunMedium, el: page(() => import('./pages/MyDay')) },
     { path: '/planner', label: 'Rencana belajar', icon: CalendarCheck, el: page(() => import('./pages/Planner')) },
     { path: '/notes', label: 'Catatan', icon: NotebookPen, el: page(() => import('./pages/Notebook')) },
+    { path: '/kosakata', label: 'Kosakata', icon: BookA, el: page(() => import('./pages/Vocabulary')), alias: ['/vocab'] },
     { path: '/roadmap', label: 'Roadmap', icon: MapIcon, el: page(() => import('./pages/Roadmap')) },
     { path: '/calendar', label: 'Kalender', icon: CalendarDays, el: page(() => import('./pages/Calendar')) },
   ] },
@@ -107,7 +109,8 @@ function Search({ onClose }: { onClose: () => void }) {
     const match = (s: string) => words.every((w) => s.toLowerCase().includes(w))
     const own: SearchItem[] = [
       ...notebookPages(notes).filter((note) => match(`${note.title} ${noteText(notes, note.id)}`)).map((note) => ({ kind: 'Catatan', title: note.title.trim() || 'Catatan tanpa judul', route: noteRoute(note.id) })),
-      ...Object.entries(notes).filter(([k, v]) => !isNotebookKey(k) && v && match(v)).map(([k, v]) => ({ kind: 'Catatan', title: v.slice(0, 90), route: k === 'quick' ? '/today' : routeForKey(k), sub: k })),
+      ...wordEntries(notes).filter((w) => match(`${w.text} ${w.meaning} ${w.example}`)).map((w) => ({ kind: 'Kosakata', title: w.text, route: `/kosakata?q=${encodeURIComponent(w.text)}`, sub: w.meaning || undefined })),
+      ...Object.entries(notes).filter(([k, v]) => !isNotebookKey(k) && !isWordbankKey(k) && v && match(v)).map(([k, v]) => ({ kind: 'Catatan', title: v.slice(0, 90), route: k === 'quick' ? '/today' : routeForKey(k), sub: k })),
       ...Object.entries(texts).filter(([k, v]) => v && v.length > 20 && !k.startsWith('sch-stage') && !k.startsWith('rate-') && match(v)).map(([k, v]) => ({ kind: 'Draf', title: v.slice(0, 90), route: routeForKey(k), sub: k })),
     ]
     const hits = [...SEARCH_INDEX, ...studyIndex].filter((x) => match(`${x.title} ${x.sub ?? ''} ${x.kind}`))
@@ -151,7 +154,7 @@ function SidePanel({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<'timer' | 'notes' | 'bookmarks'>('timer')
   const bookmarks = useStore((s) => s.bookmarks)
   const notes = useStore((s) => s.notes)
-  const filled = Object.entries(notes).filter(([k, v]) => v.trim() && k !== 'quick' && !isNotebookKey(k))
+  const filled = Object.entries(notes).filter(([k, v]) => v.trim() && k !== 'quick' && !isNotebookKey(k) && !isWordbankKey(k))
   return (
     <>
       <div className="overlay" onClick={onClose} />

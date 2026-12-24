@@ -1,0 +1,48 @@
+.vocab-heading { margin-bottom: 20px; }
+.vocab-heading h1 { margin: 0 0 6px; }
+.vocab-heading p { color: var(--text-2); font-size: 14px; margin: 0; }
+.vocab-warning { padding: 9px 12px; background: var(--warn-soft); color: var(--warn); border-radius: 8px; font-size: 13px; }
+
+.word-form { display: grid; gap: 10px; }
+.word-form-top { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.word-form .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--text-2); }
+.word-form .word-text { flex: 1 1 240px; }
+.word-form .word-text input { font-size: 1rem; min-height: 38px; }
+.word-form .seg button { min-height: 38px; padding: 6px 14px; }
+.word-label { line-height: 1.2; }
+.word-dup { margin: -4px 0 0; color: var(--warn); }
+
+.word-sources { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.word-sources ul { list-style: none; padding: 0; margin: 6px 0 0; }
+.word-sources li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: 0.84rem; color: var(--text-2); }
+.word-sources li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.word-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.word-search { position: relative; flex: 1 1 260px; display: flex; }
+.word-search input { flex: 1; min-height: 36px; padding-right: 36px; }
+.word-search .icon-btn { position: absolute; right: 0; top: 0; min-height: 36px; }
+
+.word-list { list-style: none; padding: 0; margin: 0; }
+.word-item { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; padding: 12px 2px; border-top: 1px solid var(--border); margin: 0; }
+.word-item:first-child { border-top: 0; }
+.word-item.editing { display: block; padding: 14px; margin: 6px 0; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg); }
+.word-item[data-learned='true'] .word-title strong { color: var(--text-2); }
+.word-main { min-width: 0; flex: 1; }
+.word-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.word-title strong { font-size: 1.02rem; overflow-wrap: anywhere; }
+.word-main p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.word-meaning { font-size: 0.9rem; }
+.word-example { font-size: 0.86rem; color: var(--text-2); font-style: italic; }
+.word-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+label.small.word-learned { display: inline-flex; flex-direction: row; align-items: center; gap: 5px; margin-right: 6px; color: var(--text-2); cursor: pointer; }
+
+.vocab-empty { min-height: 200px; display: grid; justify-items: center; align-content: center; gap: 8px; text-align: center; padding: 20px; color: var(--text-3); }
+.vocab-empty svg { color: var(--accent-text); }
+.vocab-empty h2 { color: var(--text); margin: 0; font-size: 1.05rem; }
+.vocab-empty p { margin: 0; font-size: 14px; }
+
+@media (max-width: 620px) {
+  .word-item { flex-direction: column; gap: 6px; }
+  .word-actions { align-self: flex-end; }
+  .word-form input, .word-form textarea, .word-search input { font-size: 16px; }
+}
