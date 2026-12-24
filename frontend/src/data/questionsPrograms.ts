@@ -1,5 +1,7 @@
 import type { Question } from './types'
 import { EXTRA_BUMN_Q, EXTRA_LPS_Q, EXTRA_TELKOM_Q } from './questionsExtra'
+import { GEN_BUMN, GEN_LPS, GEN_TI } from './gen/knowledge'
+import { GEN_GRE } from './gen/gre'
 
 /*
   SOAL LATIHAN ORISINAL untuk program LPS, Telkom (GPTP / Rekrutmen Bersama BUMN), GRE, dan SAT,
@@ -42,6 +44,7 @@ export const qLPS: Question[] = [
   q('lps-24', 'lps', 'Analisis & data', 'medium', 'LPS ingin memprioritaskan bank untuk pemantauan dini. Kombinasi data mana yang paling relevan?', ['Tren rasio likuiditas, konsentrasi simpanan besar, bunga deposito di atas pasar, dan NPL', 'Jumlah pengikut media sosial bank', 'Warna logo dan jumlah iklan', 'Jumlah cabang saja'], 0, 'Indikator likuiditas, kualitas aset, dan perilaku harga dana adalah sinyal awal kesulitan bank. Ini contoh bagus untuk wawancara: model peringatan dini berbasis data.'),
   q('lps-25', 'lps', 'Konsep stabilitas', 'hard', 'Mengapa batas penjaminan per nasabah, bukan penjaminan seluruh simpanan, dianggap kompromi yang baik?', ['Melindungi mayoritas nasabah kecil sambil menjaga disiplin pasar dari penyimpan besar', 'Agar LPS tidak perlu membayar klaim apa pun', 'Agar bank tidak perlu membayar premi', 'Agar nasabah besar mendapat bunga lebih tinggi'], 0, 'Sebagian besar rekening berada di bawah batas sehingga terlindungi penuh. Penyimpan besar tetap punya insentif memantau kesehatan bank, sehingga moral hazard berkurang.'),
   ...EXTRA_LPS_Q,
+  ...GEN_LPS,
 ]
 
 /* ------------------------------------------------------------------ */
@@ -62,6 +65,7 @@ export const qBUMN: Question[] = [
   q('bumn-12', 'bumn', 'Wawasan kebangsaan', 'easy', 'Sumpah Pemuda diikrarkan pada tahun…', ['1908', '1928', '1945', '1965'], 1, '28 Oktober 1928 dalam Kongres Pemuda II. Tahun 1908 adalah berdirinya Budi Utomo.'),
   q('bumn-13', 'bumn', 'Pengetahuan BUMN', 'medium', 'Menurut UU 19/2003, Perusahaan Perseroan (Persero) adalah BUMN berbentuk perseroan terbatas yang modalnya terbagi atas saham, dengan kepemilikan negara…', ['Paling sedikit 25%', 'Paling sedikit 51%', 'Tepat 100%', 'Tidak diatur'], 1, 'Definisi UU 19/2003: seluruh atau paling sedikit 51% saham dimiliki negara. UU BUMN telah diubah pada 2025, jadi cek ketentuan terbaru sebelum tes.'),
   ...EXTRA_BUMN_Q,
+  ...GEN_BUMN,
 ]
 
 /* ------------------------------------------------------------------ */
@@ -117,6 +121,7 @@ export const qTelkom: Question[] = [
   q('tel-25', 'telkom', 'Pemrograman', 'easy', 'Pada REST API, metode HTTP yang lazim dipakai untuk membuat resource baru adalah…', ['GET', 'POST', 'DELETE', 'HEAD'], 1, 'POST membuat resource. GET membaca, PUT/PATCH memperbarui, dan DELETE menghapus.'),
   q('tel-26', 'telkom', 'Data & ML', 'medium', 'Telkom ingin mengelompokkan pelanggan berdasarkan pola pemakaian tanpa label sebelumnya. Pendekatan yang tepat…', ['Regresi linier', 'Clustering, misalnya k-means', 'Klasifikasi dengan label churn', 'Uji-t dua sampel'], 1, 'Tanpa label, gunakan unsupervised learning. Segmen hasil clustering dapat dipakai untuk penawaran paket yang tepat sasaran.'),
   ...EXTRA_TELKOM_Q,
+  ...GEN_TI,
 ]
 
 /* ------------------------------------------------------------------ */
@@ -151,6 +156,7 @@ export const qGRE: Question[] = [
   q('gre-v8', 'gre', 'GRE Verbal: reading', 'medium', 'The primary purpose of the passage is to…', ['argue that retirement savings are unnecessary', 'contrast two approaches to increasing saving and qualify the success of one of them', 'explain how interest rates are calculated', 'criticize employers for offering retirement plans'], 1, 'Paragraf membandingkan pemberian informasi dengan pendaftaran otomatis, lalu kalimat terakhir memberi catatan batasan.', savingPassage),
   q('gre-v9', 'gre', 'GRE Verbal: reading', 'medium', 'The author mentions the critics in the last sentence primarily in order to…', ['reject automatic enrollment entirely', 'point out a limitation of automatic enrollment', 'support the idea that ignorance causes low saving', 'show that information programs worked best'], 1, '"However" menandai batasan: partisipasi naik, tetapi tingkat iuran default bisa terlalu rendah.', savingPassage),
   q('gre-v10', 'gre', 'GRE Verbal: reading', 'hard', 'Which of the following can be inferred from the passage?', ['Most people who do not save have no intention of saving.', 'Providing information alone did not substantially change many people\'s saving behavior.', 'Automatic enrollment guarantees adequate retirement income.', 'Economists no longer study retirement saving.'], 1, 'Teks menyebut program informasi "produced only small changes". Opsi A bertentangan dengan "intended to save", dan opsi C bertentangan dengan kritik di akhir.', savingPassage),
+  ...GEN_GRE,
 ]
 
 /* ------------------------------------------------------------------ */

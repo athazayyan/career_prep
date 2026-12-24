@@ -3,16 +3,17 @@ import { test, expect } from '@playwright/test'
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('atha-sync-local-only', '1'))
 })
-test('Today agenda CRUD, autosave, timer navigation and theme persistence', async ({ page }) => {
+test('Today agenda CRUD in the month calendar, vocabulary progress, autosave, timer and theme persistence', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/')
   await expect(page.locator('.today-grid')).toBeVisible()
-  await page.getByRole('button', { name: 'Tambah tugas', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Kosakata' })).toContainText('tersimpan')
+  const agenda = page.getByRole('region', { name: 'Agenda tanggal terpilih' })
+  await page.getByRole('button', { name: 'Tambah kegiatan' }).click()
   await page.getByLabel('Judul', { exact: true }).fill('Latihan linear algebra')
   await page.getByRole('button', { name: 'Simpan tugas' }).click()
-  await expect(page.locator('.daily-tasks')).toContainText('Latihan linear algebra')
-  await page.getByRole('checkbox', { name: 'Selesaikan Latihan linear algebra' }).check()
-  await expect(page.locator('.count-label')).toHaveText('1/1')
+  await expect(agenda).toContainText('Latihan linear algebra')
+  await agenda.getByRole('checkbox', { name: 'Selesaikan Latihan linear algebra' }).check()
   await page.locator('.panel.notes textarea').fill('Catatan pengujian lokal')
   await page.getByRole('button', { name: 'Mulai fokus', exact: true }).click()
   await expect(page.locator('.timer-btn')).toHaveClass(/running/)
@@ -25,16 +26,16 @@ test('Today agenda CRUD, autosave, timer navigation and theme persistence', asyn
   await page.reload()
   await page.goto('/#/today')
   await expect(page.locator('.timer-row')).toHaveClass(/running/)
-  await expect(page.locator('.daily-tasks')).toContainText('Latihan linear algebra')
+  await expect(agenda.getByRole('checkbox', { name: 'Selesaikan Latihan linear algebra' })).toBeChecked()
   await expect(page.locator('.panel.notes textarea')).toHaveValue('Catatan pengujian lokal')
   await page.getByRole('button', { name: /Menu profil/ }).click()
   await page.getByRole('menuitem', { name: 'Ganti tema terang/gelap' }).click()
   await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await page.locator('.task-copy').click()
+  await agenda.getByRole('button', { name: 'Latihan linear algebra' }).click()
   await page.getByLabel('Judul', { exact: true }).fill('Latihan vectors')
   await page.getByRole('button', { name: 'Simpan tugas' }).click()
-  await page.locator('.task-copy').click(); await page.getByRole('button', { name: 'Hapus tugas' }).click()
-  await expect(page.locator('.daily-tasks')).toHaveCount(0)
+  await agenda.getByRole('button', { name: 'Latihan vectors' }).click(); await page.getByRole('button', { name: 'Hapus tugas' }).click()
+  await expect(agenda).not.toContainText('Latihan vectors')
   expect(errors).toEqual([])
 })
 test('every program, study section and Rencana page renders without runtime errors', async ({ page }) => {
@@ -47,9 +48,9 @@ test('every program, study section and Rencana page renders without runtime erro
     '#/today', '#/program', ...programs,
     '#/bi?tab=pengetahuan', '#/bi?tab=ekonomi', '#/bi?tab=inggris', '#/bi?tab=kartu', '#/bi?tab=tryout', '#/bi?tab=latihan',
     '#/ojk?tab=materi', '#/ojk?tab=inggris', '#/ojk?tab=latihan', '#/lps?tab=materi&materi=ekonomi', '#/telkom?tab=materi&materi=technical',
-    '#/industry?tab=coding', '#/industry?tab=technical', '#/industry?tab=matematika', '#/industry?tab=tryout',
+    '#/industry?tab=coding', '#/industry?tab=technical', '#/industry?tab=matematika',
     '#/s2/ielts', '#/s2/mata-kuliah', '#/s2/tryout', '#/s2/latihan', '#/s2/gre',
-    '#/notes', '#/kosakata', '#/calendar', '#/roadmap', '#/applications', '#/scholarships', '#/documents', '#/analytics', '#/review', '#/readiness', '#/journal',
+    '#/notes', '#/kosakata', '#/calendar', '#/roadmap', '#/ojk?tab=tryout', '#/lps?tab=tryout', '#/telkom?tab=tryout', '#/telkom?tab=latihan', '#/industry?tab=latihan', '#/applications', '#/scholarships', '#/documents', '#/analytics', '#/review', '#/readiness', '#/journal',
     '#/ielts', '#/math', '#/leetcode', '#/courses', '#/technical', '#/econ', '#/tryout', '#/questions', '#/flashcards', '#/interview', '#/mistakes',
     '#/overview', '#/settings', '#/settings/sources',
   ]
@@ -65,7 +66,7 @@ test('mobile tab bar, search and responsive layout', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/'); await expect(page.locator('.today-grid')).toBeVisible()
   await expect(page.locator('.topbar .places')).toBeHidden()
-  await expect(page.locator('.tabbar > *')).toHaveCount(4)
+  await expect(page.locator('.tabbar > *')).toHaveCount(5)
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
   await page.locator('.tabbar a[href="#/program"]').click()
   await expect(page.locator('.tabbar a[aria-current="page"]')).toHaveText('Program')
@@ -118,10 +119,14 @@ test('wire adapter restores typed API records and uploads drafts using the new A
   await expect.poll(() => uploads.find((v) => v.ns === 'notes' && v.key === 'notebook:text:remote-note')?.value).toBe('Catatan disunting dari browser.')
 })
 
-test('top bar has four places, Rencana opens as a menu, settings live in the profile menu', async ({ page }) => {
+test('top bar has five places, Rencana opens as a menu, settings live in the profile menu', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.today-grid')).toBeVisible()
-  await expect(page.locator('.topbar .places > *')).toHaveCount(4)
+  await expect(page.locator('.topbar .places > *')).toHaveCount(5)
+  await page.locator('.places a[href="#/kosakata"]').click()
+  await expect(page.getByRole('heading', { name: 'Kosakata', level: 1 })).toBeVisible()
+  await expect(page.locator('.section-switch')).toHaveCount(0)
+  await page.goto('/')
   await expect(page.locator('.places a[aria-current="page"]')).toHaveText('Hari ini')
   await expect(page.locator('body')).toHaveCSS('font-family', /Plus Jakarta Sans/)
   const plan = page.locator('.topbar .plan-trigger')
@@ -173,22 +178,22 @@ test('finds a study lesson, opens its explanation and keeps completion after ref
   await expect(page.getByText('5 soal di bank · 5 cocok filter')).toBeVisible()
 })
 
-test('calendar picks an agenda date and pre-fills new tasks', async ({ page }) => {
-  await page.goto('/#/today')
-  const calendar = page.getByRole('region', { name: /Agenda/ })
-  const selected = calendar.locator('button[aria-pressed="true"] time')
-  const today = await selected.getAttribute('datetime')
-  await calendar.getByRole('button', { name: 'Minggu berikutnya' }).click()
-  const nextWeek = await selected.getAttribute('datetime')
-  expect(nextWeek).not.toBe(today)
-  await page.getByRole('button', { name: 'Tambah tugas', exact: true }).click()
-  await expect(page.getByLabel('Tanggal', { exact: true })).toHaveValue(nextWeek!)
-  await page.getByLabel('Judul', { exact: true }).fill('Agenda minggu depan')
+test('the calendar on Hari ini picks a date and pre-fills new tasks', async ({ page }) => {
+  await page.goto('/#/calendar')
+  await expect(page).toHaveURL(/#\/today$/)
+  const grid = page.getByRole('group', { name: 'Pilih tanggal' })
+  const agenda = page.getByRole('region', { name: 'Agenda tanggal terpilih' })
+  await page.getByRole('button', { name: 'Bulan berikutnya' }).click()
+  const picked = grid.locator('button[data-other="false"]').nth(14)
+  const day = await picked.locator('time').getAttribute('datetime')
+  await picked.click()
+  await page.getByRole('button', { name: 'Tambah kegiatan' }).click()
+  await expect(page.getByLabel('Tanggal', { exact: true })).toHaveValue(day!)
+  await page.getByLabel('Judul', { exact: true }).fill('Agenda bulan depan')
   await page.getByRole('button', { name: 'Simpan tugas' }).click()
-  await expect(page.locator('.daily-tasks')).toContainText('Agenda minggu depan')
-  await calendar.getByRole('button', { name: 'Kembali ke hari ini', exact: true }).click()
-  await expect(selected).toHaveAttribute('datetime', today!)
-  await expect(page.locator('.daily-tasks')).toHaveCount(0)
+  await expect(agenda).toContainText('Agenda bulan depan')
+  await page.getByRole('button', { name: 'Hari ini', exact: true }).click()
+  await expect(agenda).not.toContainText('Agenda bulan depan')
 })
 
 test('notebook keeps both text and pen strokes with a custom category', async ({ page }) => {
@@ -281,26 +286,41 @@ test('program catalog leads to LPS, Telkom and the merged S2 page with tryout pa
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('PCP LPS')
   await expect(page.locator('.places a[aria-current="page"]')).toHaveText('Program')
 
+  page.on('dialog', (d) => d.accept())
   await page.getByRole('tab', { name: 'Belajar' }).click()
   await page.getByRole('button', { name: 'Latihan soal topik ini' }).first().click()
-  await expect(page.getByRole('button', { name: /Pengetahuan LPS/ })).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: 'Penjaminan', exact: true }).click()
-  await page.getByRole('button', { name: 'Mulai latihan' }).click()
-  await expect(page.locator('.timer')).not.toHaveClass(/low/)
+  await expect(page.getByRole('button', { name: 'Penjaminan simpanan' })).toHaveAttribute('aria-pressed', 'true')
+  const group = page.getByRole('region', { name: 'Hitungan klaim' })
+  await expect(group.locator('.pack')).toHaveCount(5)
+  await group.locator('.pack').first().click()
+  await expect(page.locator('.qnav button')).toHaveCount(20)
   await page.locator('.opt').first().click()
   await expect(page.locator('.explain')).toBeVisible()
+  await page.getByRole('button', { name: 'Selesai' }).click()
+  await page.getByRole('button', { name: 'Selesai' }).click()
+  await page.getByRole('tab', { name: 'Latihan soal' }).click()
+  await expect(page.getByRole('region', { name: 'Hitungan klaim' }).locator('.pack.done')).toHaveCount(1)
 
   await page.getByRole('tab', { name: 'Tryout' }).click()
-  await page.getByRole('button', { name: /PCP LPS \(campuran\)/ }).click()
-  await expect(page.locator('.exam-start')).toContainText('25 soal')
-  await page.getByRole('button', { name: 'Mulai tryout' }).click()
-  await expect(page.locator('.qnav button')).toHaveCount(25)
+  await expect(page.locator('.format-stage')).toHaveCount(2)
+  await expect(page.locator('.tryout-card')).toHaveCount(3)
+  await page.locator('.tryout-card').nth(1).getByRole('button', { name: 'Mulai' }).first().click()
+  await expect(page.locator('.exam-step')).toHaveText('Bagian 1 dari 3')
+  await expect(page.locator('.qnav button')).toHaveCount(20)
   await page.locator('.opt').first().click()
   await expect(page.locator('.explain')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Bagian berikutnya' }).click()
+  await expect(page.locator('.exam-step')).toHaveText('Bagian 2 dari 3')
+  await page.getByRole('button', { name: 'Bagian berikutnya' }).click()
+  await page.getByRole('button', { name: 'Kumpulkan' }).click()
+  await expect(page.getByRole('heading', { name: /Hasil per bagian/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Selesai' }).click()
+  await expect(page.locator('.tryout-card').nth(1)).toContainText('Terbaik')
 
   await page.goto('/#/telkom?tab=latihan')
-  await expect(page.getByRole('button', { name: /GPTP Telkom \(campuran\)/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('button', { name: /AKHLAK & wawasan kebangsaan/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'BUMN & kebangsaan' })).toBeVisible()
+  await page.getByRole('button', { name: 'BUMN & kebangsaan' }).click()
+  await expect(page.getByRole('region', { name: 'Core values AKHLAK' }).locator('.pack')).toHaveCount(4)
 
   await page.goto('/#/s2')
   await page.getByRole('tab', { name: 'Kampus' }).click()
@@ -337,7 +357,7 @@ test('roadmap calendar shares plans, changes and completion with the main calend
   await page.getByRole('button', { name: 'Simpan tugas' }).click()
   await expect(selected).toContainText('Mulai dari bagian Reading')
   await page.goto('/#/planner')
-  await expect(page).toHaveURL(/#\/calendar/)
+  await expect(page).toHaveURL(/#\/today/)
 })
 
 test('scholarship details include verified dates and can prefill a calendar plan', async ({ page }) => {
@@ -349,7 +369,7 @@ test('scholarship details include verified dates and can prefill a calendar plan
   await expect(page.getByRole('textbox', { name: 'Judul', exact: true })).toHaveValue('Persiapan Fulbright Master’s Degree Scholarship')
   await page.getByLabel('Tanggal', { exact: true }).fill('2027-01-15')
   await page.getByRole('button', { name: 'Simpan tugas' }).click()
-  await expect(page).toHaveURL(/calendar\?date=2027-01-15/)
+  await expect(page).toHaveURL(/today\?date=2027-01-15/)
   await page.reload()
   await expect(selected.getByRole('button', { name: 'Persiapan Fulbright Master’s Degree Scholarship' })).toBeVisible()
 })

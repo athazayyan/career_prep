@@ -11,6 +11,8 @@ export interface Question {
   options: string[]
   answer: number
   explanation: string
+  /** Options keep their order (for example the underlined parts A–D of a sentence). */
+  fixedOrder?: boolean
 }
 
 export interface Bank {

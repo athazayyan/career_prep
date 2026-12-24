@@ -1,6 +1,6 @@
 # Atha Career Hub
 
-Workspace pribadi Atha untuk persiapan BI, OJK, studi lanjut, karier industri, IELTS, matematika, dan coding interview. Navigasi dibuat sederhana: empat tempat di bar atas (Hari ini, Program, Catatan, Rencana); di mobile menjadi tab bar bawah. Aplikasi langsung membuka Hari ini, tanpa login.
+Workspace pribadi Atha untuk persiapan BI, OJK, studi lanjut, karier industri, IELTS, matematika, dan coding interview. Navigasi dibuat sederhana: lima menu di bar atas (Hari ini, Program, Kosakata, Catatan, Rencana); di mobile menjadi tab bar bawah. Aplikasi langsung membuka Hari ini, tanpa login.
 
 ## Menjalankan lokal
 
@@ -29,9 +29,11 @@ Jalankan `cd frontend && npx playwright install chromium` sebelum pengujian brow
 ## Yang tersedia
 
 - Today: fokus belajar, timer, agenda CRUD dan catatan tampil lebih dulu. Aktivitas mingguan, roadmap, tenggat, review dan jalur karier berada dalam bagian Ringkasan & target yang dapat dibuka sesuai kebutuhan.
-- Navigasi: **Program** berisi kartu PCPM BI, PCAM OJK, PCP LPS, GPTP Telkom, Studi S2, dan Industri. Materi belajar (IELTS, modul ekonomi, matematika, coding, technical skills, mata kuliah) ada di dalam tiap program, bersama tab **Tryout** (simulasi ujian dengan timer, pembahasan di akhir) dan **Latihan soal** (pilih topik, pembahasan langsung). **Catatan** berisi buku catatan dan Kosakata. **Rencana** adalah menu dropdown ke Kalender (dengan roadmap), Lamaran (dengan beasiswa dan dokumen), dan Progres. Pengaturan cukup satu halaman dari menu profil.
+- Navigasi: **Hari ini** berisi fokus + timer, progres kosakata, kalender bulanan (tugas, tenggat, roadmap), dan catatan cepat. **Program** berisi kartu PCPM BI, PCAM OJK, PCP LPS, GPTP Telkom, Studi S2, dan Industri; materi belajar ada di dalam tiap program. **Kosakata** dan **Catatan** masing-masing satu halaman. **Rencana** adalah dropdown ke Roadmap 90 hari, Lamaran (dengan beasiswa dan dokumen), dan Progres. Pengaturan ada di menu profil.
+- Tryout: BI, OJK, LPS, Telkom (RBB BUMN), dan S2 (GRE) masing-masing punya 3 tryout tetap dengan bagian, jumlah soal, dan waktu mengikuti format tes (`src/data/tryouts.ts`). Setiap bagian punya timer sendiri dan tidak bisa dibuka lagi setelah lanjut. Format BI/OJK/LPS/BUMN tidak dipublikasikan resmi, jadi ditandai perkiraan beserta sumbernya; format GRE resmi.
+- Latihan soal: Materi → Pembahasan → Paket 20 soal (`src/data/drill.ts`), tanpa timer, pembahasan langsung, skor terbaik per paket tersimpan.
 - Kosakata: cari kata bahasa Inggris lewat Free Dictionary API, Datamuse (saran ejaan "maksud kamu" dan sinonim), dan MyMemory (arti bahasa Indonesia), lalu simpan dengan satu klik. Kata yang dicari dikirim ke layanan tersebut.
-- Bank soal: ±740 soal latihan orisinal. Soal hitungan, logika, dan verbal sebagian disusun generator dengan seed tetap (`src/data/questionsGenerated.ts`), sehingga id dan jawabannya stabil.
+- Bank soal: ±3.200 soal latihan orisinal. Sebagian besar disusun generator dengan seed tetap (`src/data/gen/`: potensi dasar, bahasa Inggris, pengetahuan BI/OJK/LPS/BUMN/TI, GRE), sehingga id dan jawabannya stabil; jawaban soal hitungan dihitung, bukan diketik.
 - Tema hangat: latar krem, oranye untuk aksi, ungu dan kuning sebagai aksen, tab berbentuk pill dengan pilihan aktif hitam. Tema gelap memakai palet yang sama. Judul memakai Plus Jakarta Sans, teks bacaan Helvetica (Helvetica Neue/Arial sebagai fallback), dan Geist Mono untuk kode.
 - Timer berbasis timestamp tersimpan di localStorage dan tetap berjalan saat navigasi/refresh. Pilihan stopwatch, Pomodoro, dan pengaturan sesi tersedia. Tombol selesai menyimpan menit aktual, bukan estimasi durasi tugas.
 - Program (Ruang kerja → Program): katalog program seleksi seperti etalase kelas. Tiap program punya halaman sendiri dengan ringkasan, tahapan, materi, paket tryout, dan catatan. PCP LPS dan GPTP Telkom baru ditambahkan; informasi diberi label resmi/historis/perkiraan beserta sumbernya. Gaji GPTP (±Rp7–10 juta) berlabel perkiraan karena belum ada sumber resmi.

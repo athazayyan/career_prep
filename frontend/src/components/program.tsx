@@ -1,9 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Sparkle, type LucideIcon } from 'lucide-react'
-import { bankById, programById, type ProgramId, type ProgramTile } from '../data/programs'
-import { useStore } from '../store'
-import { AttemptHistory, ExamStart, PracticeBuilder } from './Tryout'
-import { Card } from './ui'
+import type { ProgramTile } from '../data/programs'
 import '../pages/programs.css'
 
 /** A flat, colored tile with a label pill and one large icon: the catalog's "illustration". */
@@ -33,29 +30,4 @@ export function ProgramHero({ title, highlight, sub, aside }: { title: string; h
 /** Fact tiles in the hero: a small label and a value, colored like the catalog stats. */
 export function FactTiles({ items }: { items: { label: string; value: ReactNode; tone?: 'purple' | 'yellow' | 'plain' }[] }) {
   return <div className="fact-tiles">{items.map((f) => <div key={f.label} className={`fact-tile ${f.tone ?? 'plain'}`}><span className="fact-label">{f.label}</span><span className="fact-value">{f.value}</span></div>)}</div>
-}
-
-/** Pick a package of a program, then run it as a Tryout (exam) or as Latihan soal (practice). */
-export function PracticePackages({ program: id, only, initial, mode }: { program: ProgramId; only?: string[]; initial?: string; mode: 'exam' | 'practice' }) {
-  const program = programById(id)
-  const banks = (only ?? program.packages).map(bankById).filter((b) => !!b)
-  const [bankId, setBankId] = useState(initial ?? banks[0].id)
-  const attempts = useStore((s) => s.attempts)
-  const bank = banks.find((b) => b.id === bankId) ?? banks[0]
-  return <div className="stack">
-    {banks.length > 1 && <div className="package-grid" role="group" aria-label="Paket soal">
-      {banks.map((b) => {
-        const n = attempts.filter((a) => a.bank === b.id).length
-        const size = Math.min(b.count, b.pool.length)
-        return <button key={b.id} type="button" className={`package ${b.id === bank.id ? 'on' : ''}`} aria-pressed={b.id === bank.id} onClick={() => setBankId(b.id)}>
-          <b>{b.label}</b>
-          <span className="package-meta">{mode === 'exam' ? `${size} soal · ±${Math.round((size * b.secPerQ) / 60)} menit` : `${b.pool.length} soal`}{n ? ` · ${n}× dikerjakan` : ''}</span>
-        </button>
-      })}
-    </div>}
-    {mode === 'exam'
-      ? <ExamStart key={bank.id} pool={bank.pool} bank={bank.id} title={bank.label} count={bank.count} secPerQ={bank.secPerQ} />
-      : <PracticeBuilder key={bank.id} pool={bank.pool} bank={bank.id} title={bank.label} />}
-    {mode === 'exam' && <Card title={`Riwayat: ${bank.label}`}><AttemptHistory bank={bank.id} /></Card>}
-  </div>
 }

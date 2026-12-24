@@ -1,6 +1,8 @@
 import { lazy, Suspense, type ComponentType } from 'react'
 import { ArrowRight, GraduationCap } from 'lucide-react'
-import { FactTiles, PracticePackages, ProgramHero, TileArt } from '../components/program'
+import { FactTiles, ProgramHero, TileArt } from '../components/program'
+import { ProgramTryouts } from '../components/ProgramTryouts'
+import { DrillBoard } from '../components/DrillBoard'
 import { GroupTabs, SourceList, type TabGroup } from '../components/workspace'
 import { Card, EmbeddedPage, K, Progress } from '../components/ui'
 import { pathwayById } from '../data/pathways'
@@ -109,8 +111,7 @@ function TestSection({ test }: { test: 'gre' | 'sat' }) {
         <p className="small muted">Kosakata baru dari latihan bisa dicatat di <a href="#/kosakata">Kosakata</a>.</p>
     </Card>
     <SourceList keys={gre ? ['greGlance', 'greScores'] : ['satFormat', 'satScores']} />
-    <h2 className="section-title">Latihan soal {gre ? 'GRE' : 'SAT'}</h2>
-    <PracticePackages program="s2" only={[test]} mode="practice" />
+    <div className="row"><a className="btn primary" href={`#/s2/latihan?materi=${gre ? 'GRE Quant' : 'SAT Math'}`}>Latihan soal {gre ? 'GRE' : 'SAT'}</a>{gre && <a className="btn" href="#/s2/tryout">Tryout GRE</a>}</div>
   </div>
 }
 
@@ -127,8 +128,8 @@ export default function S2Page() {
       ]} />} />
     <GroupTabs groups={GROUPS} value={section} onChange={(s) => navigate(S2_PATHS[s])} />
     {section === 'ringkas' && <Overview />}
-    {section === 'tryout' && <PracticePackages program="s2" mode="exam" />}
-    {section === 'latihan' && <PracticePackages program="s2" mode="practice" />}
+    {section === 'tryout' && <ProgramTryouts program="s2" />}
+    {section === 'latihan' && <DrillBoard program="s2" initialMateri={new URLSearchParams(route.split('?')[1]).get('materi') ?? undefined} />}
     {(section === 'gre' || section === 'sat') && <TestSection test={section} />}
     {Embedded && <EmbeddedPage.Provider value={true}>
       <div className="embedded-page" key={section}>

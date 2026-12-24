@@ -1,10 +1,10 @@
 import { StudyModule } from '../components/StudyModule'
-import { PracticePackages } from '../components/program'
+import { ProgramTryouts } from '../components/ProgramTryouts'
+import { DrillBoard } from '../components/DrillBoard'
 import { CAREER_STUDY } from '../data/study/career'
 import { GroupTabs, PathwayHeader, PathwayOverview, SourceList, useGroupTab, type TabGroup } from '../components/workspace'
 import { pathwayById } from '../data/pathways'
 import { Acc, Card, Checklist, K, KindLegend, NotesBox, Sources } from '../components/ui'
-import { AttemptHistory } from '../components/Tryout'
 import { CaseStudy, InterviewPractice, type CaseStudyDef } from '../components/Practice'
 import { S } from '../data/profile'
 import { BI_DOCS, BI_INTERVIEW } from '../data/pathwayData'
@@ -72,7 +72,7 @@ const GROUPS: TabGroup<string>[] = [
   { id: 'overview', label: 'Ringkasan', subs: [{ id: 'overview', label: 'Ringkasan' }, { id: 'ringkas', label: 'Syarat' }] },
   { id: 'stages', label: 'Tahapan', subs: [{ id: 'timeline', label: 'Timeline' }, { id: 'materi', label: 'Materi per tahap' }] },
   { id: 'learning', label: 'Belajar', subs: [{ id: 'pengetahuan', label: 'Pengetahuan BI' }, { id: 'ekonomi', label: 'Modul ekonomi' }, { id: 'inggris', label: 'Bahasa Inggris' }, { id: 'kartu', label: 'Flashcard' }] },
-  { id: 'tryout', label: 'Tryout', subs: [{ id: 'tryout', label: 'Tryout' }, { id: 'riwayat', label: 'Riwayat & kelemahan' }] },
+  { id: 'tryout', label: 'Tryout', subs: [{ id: 'tryout', label: 'Tryout' }] },
   { id: 'latihan', label: 'Latihan soal', subs: [{ id: 'latihan', label: 'Latihan soal' }] },
   { id: 'interview', label: 'Wawancara', subs: [{ id: 'wawancara', label: 'Wawancara' }, { id: 'kasus', label: 'Studi kasus' }] },
   { id: 'documents', label: 'Berkas', subs: [{ id: 'berkas', label: 'Checklist berkas' }, { id: 'sources', label: 'Sumber' }] },
@@ -205,21 +205,9 @@ export default function BIPage() {
       {tab === 'ekonomi' && <EconModules />}
       {tab === 'inggris' && <StudyEmbed page="ielts" />}
       {tab === 'kartu' && <Card title="Flashcard konsep BI & OJK"><FlashDeck deckId="bi-ojk" cards={KNOW_CARDS} /></Card>}
-      {tab === 'tryout' && <PracticePackages program="bi" mode="exam" />}
-      {tab === 'latihan' && <PracticePackages program="bi" mode="practice" />}
+      {tab === 'tryout' && <ProgramTryouts program="bi" />}
+      {tab === 'latihan' && <DrillBoard program="bi" />}
 
-      {tab === 'riwayat' && (
-        <Card title="Riwayat nilai & analisis kelemahan">
-          <AttemptHistory bank="bi" recommendations={{
-            'Numerik: deret': 'latih 15 deret/hari; kenali pola selisih, rasio, selang-seling',
-            'Kebijakan moneter': 'baca ulang bagian transmisi & instrumen di tab Pengetahuan BI',
-            'Stabilitas sistem keuangan': 'pelajari makroprudensial vs mikroprudensial, dan peran KSSK',
-            'Sistem pembayaran': 'review QRIS, BI-FAST, SNAP, BI-RTGS',
-            'Bahasa Inggris: grammar': 'sinkronkan dengan modul IELTS grammar',
-            'Logika: analitis': 'gambar tabel posisi; latih 5 soal per hari',
-          }} />
-        </Card>
-      )}
 
       {tab === 'wawancara' && (
         <InterviewPractice prefix="bi-int" items={BI_INTERVIEW} intro={<div className="callout small">Pertanyaan disusun dari profil Anda (magang KPw BI Aceh, GSA 2026, asisten lab, TA NLP). <K k="latihan">Latihan, bukan bocoran</K>. Format wawancara resmi tidak dipublikasikan.</div>} />

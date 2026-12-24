@@ -6,7 +6,7 @@ import { Acc, Card, Checklist, DraftBox, K, KindLegend, NotesBox, Code } from '.
 import { InterviewPractice } from '../components/Practice'
 import { INDUSTRY_INTERVIEW } from '../data/pathwayData'
 import { StudyEmbed } from '../components/StudyEmbed'
-import { PracticePackages } from '../components/program'
+import { DrillBoard } from '../components/DrillBoard'
 
 const ROLES = [
   {
@@ -91,7 +91,6 @@ function SqlDrill({ d }: { d: (typeof SQL_DRILLS)[number] }) {
 const GROUPS: TabGroup<string>[] = [
   { id: 'overview', label: 'Ringkasan', subs: [{ id: 'overview', label: 'Ringkasan' }, { id: 'peran', label: 'Peran & skill' }] },
   { id: 'learning', label: 'Belajar', subs: [{ id: 'coding', label: 'Coding' }, { id: 'technical', label: 'Technical skills' }, { id: 'matematika', label: 'Matematika' }, { id: 'sql', label: 'SQL drill' }] },
-  { id: 'tryout', label: 'Tryout', subs: [{ id: 'tryout', label: 'Tryout' }] },
   { id: 'latihan', label: 'Latihan soal', subs: [{ id: 'latihan', label: 'Latihan soal' }] },
   { id: 'interview', label: 'Wawancara', subs: [{ id: 'interview', label: 'Wawancara' }] },
   { id: 'portfolio', label: 'Portofolio & CV', subs: [{ id: 'portofolio', label: 'Portofolio' }, { id: 'cv', label: 'CV' }, { id: 'cari', label: 'Cari kerja' }] },
@@ -108,8 +107,7 @@ export default function PrivatePage() {
       {tab === 'coding' && <StudyEmbed page="leetcode" />}
       {tab === 'technical' && <StudyEmbed page="technical" />}
       {tab === 'matematika' && <StudyEmbed page="math" />}
-      {tab === 'tryout' && <PracticePackages program="industry" mode="exam" />}
-      {tab === 'latihan' && <PracticePackages program="industry" mode="practice" />}
+      {tab === 'latihan' && <DrillBoard program="industry" />}
       {tab === 'overview' && <PathwayOverview id="industry"><div className="small"><KindLegend /></div></PathwayOverview>}
 
 

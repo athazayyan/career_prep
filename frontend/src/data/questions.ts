@@ -1,7 +1,9 @@
 import { EXTRA_BI, EXTRA_OJK, EXTRA_REASONING } from './study/questions'
 import type { Question } from './types'
 import { qBI2, qOJK2 } from './questionsBiOjk'
-import { GEN_ENGLISH, GEN_POTENSI } from './questionsGenerated'
+import { GEN_TPD } from './gen/tpd'
+import { GEN_ENGLISH } from './gen/english'
+import { GEN_BI, GEN_OJK } from './gen/knowledge'
 import { EXTRA_BI_Q, EXTRA_ENGLISH_Q, EXTRA_OJK_Q } from './questionsExtra'
 
 /*
@@ -48,7 +50,7 @@ export const qPotensi: Question[] = [
   q('pd-ver-4', 'tpd', 'Verbal: analogi', 'medium', 'INFLASI : DAYA BELI = …', ['Hujan : Banjir', 'Erosi : Tanah', 'Gaji : Pajak', 'Bunga : Tabungan'], 1, 'Inflasi menggerus daya beli secara bertahap. Erosi juga menggerus tanah secara bertahap. Hujan : banjir adalah hubungan sebab-akibat yang menambah, sedangkan bunga justru menambah tabungan.'),
   q('pd-ver-5', 'tpd', 'Verbal: pemahaman', 'medium', 'Kalimat paling efektif adalah…', ['Para peserta-peserta diharapkan hadir tepat waktu.', 'Peserta diharapkan hadir tepat waktu.', 'Bagi peserta diharapkan untuk hadir tepat waktu.', 'Peserta-peserta sekalian diharapkan agar supaya hadir tepat waktu.'], 1, 'Opsi B ringkas dan tidak berlebihan. Opsi A rancu karena "para" dipakai bersama bentuk ulang. Opsi C membuat subjek kabur karena diawali "bagi". Opsi D boros dengan "agar supaya".'),
   ...EXTRA_REASONING,
-  ...GEN_POTENSI,
+  ...GEN_TPD,
 ]
 
 /* ------------------------------------------------------------------ */
@@ -100,6 +102,7 @@ export const qBI: Question[] = [
   ...EXTRA_BI,
   ...qBI2,
   ...EXTRA_BI_Q,
+  ...GEN_BI,
 ]
 
 /* ------------------------------------------------------------------ */
@@ -129,6 +132,7 @@ export const qOJK: Question[] = [
   ...EXTRA_OJK,
   ...qOJK2,
   ...EXTRA_OJK_Q,
+  ...GEN_OJK,
 ]
 
 export const ALL_QUESTIONS: Question[] = [...qPotensi, ...qEnglish, ...qBI, ...qOJK]

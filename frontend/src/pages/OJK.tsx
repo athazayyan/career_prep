@@ -1,10 +1,10 @@
 import { StudyModule } from '../components/StudyModule'
-import { PracticePackages } from '../components/program'
+import { ProgramTryouts } from '../components/ProgramTryouts'
+import { DrillBoard } from '../components/DrillBoard'
 import { CAREER_STUDY } from '../data/study/career'
 import { GroupTabs, PathwayHeader, PathwayOverview, SourceList, useGroupTab, type TabGroup } from '../components/workspace'
 import { pathwayById } from '../data/pathways'
 import { Acc, Card, Checklist, K, KindLegend, NotesBox, Sources } from '../components/ui'
-import { AttemptHistory } from '../components/Tryout'
 import { CaseStudy, InterviewPractice, type CaseStudyDef } from '../components/Practice'
 import { S } from '../data/profile'
 import { OJK_DOCS, OJK_INTERVIEW } from '../data/pathwayData'
@@ -46,7 +46,7 @@ const SHARED_MAP = [
 const GROUPS: TabGroup<string>[] = [
   { id: 'overview', label: 'Ringkasan', subs: [{ id: 'overview', label: 'Ringkasan' }, { id: 'ringkas', label: 'Jalur & syarat' }, { id: 'timeline', label: 'Timeline' }] },
   { id: 'learning', label: 'Belajar', subs: [{ id: 'materi', label: 'Materi OJK' }, { id: 'peta', label: 'Peta materi BI + OJK' }, { id: 'ekonomi', label: 'Modul ekonomi' }, { id: 'inggris', label: 'Bahasa Inggris' }, { id: 'kartu', label: 'Flashcard' }] },
-  { id: 'tryout', label: 'Tryout', subs: [{ id: 'tryout', label: 'Tryout' }, { id: 'riwayat', label: 'Riwayat & kelemahan' }] },
+  { id: 'tryout', label: 'Tryout', subs: [{ id: 'tryout', label: 'Tryout' }] },
   { id: 'latihan', label: 'Latihan soal', subs: [{ id: 'latihan', label: 'Latihan soal' }] },
   { id: 'interview', label: 'Wawancara', subs: [{ id: 'wawancara', label: 'Wawancara' }, { id: 'kasus', label: 'Studi kasus' }] },
   { id: 'documents', label: 'Berkas', subs: [{ id: 'berkas', label: 'Checklist berkas' }, { id: 'sources', label: 'Sumber' }] },
@@ -136,19 +136,9 @@ export default function OJKPage() {
       {tab === 'ekonomi' && <EconModules />}
       {tab === 'inggris' && <StudyEmbed page="ielts" />}
       {tab === 'kartu' && <Card title="Flashcard konsep BI & OJK"><FlashDeck deckId="bi-ojk" cards={KNOW_CARDS} /></Card>}
-      {tab === 'tryout' && <PracticePackages program="ojk" mode="exam" />}
-      {tab === 'latihan' && <PracticePackages program="ojk" mode="practice" />}
+      {tab === 'tryout' && <ProgramTryouts program="ojk" />}
+      {tab === 'latihan' && <DrillBoard program="ojk" />}
 
-      {tab === 'riwayat' && (
-        <Card title="Riwayat nilai & analisis kelemahan">
-          <AttemptHistory bank="ojk" recommendations={{
-            'Perbankan: rasio': 'latih rumus CAR, NPL, LDR dengan 10 soal hitung',
-            'Pasar modal': 'pelajari hubungan yield-harga obligasi & jenis risiko',
-            'Literasi keuangan': 'ulang bunga majemuk & suku bunga riil',
-            'Kelembagaan OJK': 'hafalkan kronologi peralihan & cakupan sektor pasca P2SK',
-          }} />
-        </Card>
-      )}
 
       {tab === 'wawancara' && <InterviewPractice prefix="ojk-int" items={OJK_INTERVIEW} intro={<div className="callout small"><K k="latihan">Latihan, bukan bocoran</K>. Format wawancara resmi tidak dipublikasikan.</div>} />}
 

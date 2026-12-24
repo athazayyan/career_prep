@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import {
-  CalendarCheck, ChevronDown, Compass, Download, Moon, NotebookPen, Search as SearchIcon, Settings as SettingsIcon, SunMedium, Sun, Timer, X, type LucideIcon,
+  BookA, CalendarCheck, ChevronDown, Compass, Download, Moon, NotebookPen, Search as SearchIcon, Settings as SettingsIcon, SunMedium, Sun, Timer, X, type LucideIcon,
 } from 'lucide-react'
 import { ToastHost, NotesBox } from './components/ui'
 import { StudyTimer } from './components/StudyTimer'
@@ -17,34 +17,33 @@ const page = (f: () => Promise<{ default: ComponentType }>) => lazy(f)
 const programPage = (k: 'LPSPage' | 'TelkomPage') => lazy(() => import('./pages/ProgramPages').then((m) => ({ default: m[k] })))
 const s2 = page(() => import('./pages/S2'))
 
-type Place = 'today' | 'program' | 'catatan' | 'rencana'
-type Section = 'catatan' | 'kalender' | 'lamaran' | 'progres'
+type Place = 'today' | 'program' | 'kosakata' | 'catatan' | 'rencana'
+type Section = 'lamaran' | 'progres'
 /** Every route belongs to one of four places. Routes in a section share a small switch above the page. */
 type RouteDef = { path: string; el: ComponentType; place?: Place; section?: Section; label?: string; alias?: string[] }
 
 const PLACES: { id: Place; path: string; label: string; icon: LucideIcon }[] = [
   { id: 'today', path: '/today', label: 'Hari ini', icon: SunMedium },
   { id: 'program', path: '/program', label: 'Program', icon: Compass },
+  { id: 'kosakata', path: '/kosakata', label: 'Kosakata', icon: BookA },
   { id: 'catatan', path: '/notes', label: 'Catatan', icon: NotebookPen },
-  { id: 'rencana', path: '/calendar', label: 'Rencana', icon: CalendarCheck },
+  { id: 'rencana', path: '/roadmap', label: 'Rencana', icon: CalendarCheck },
 ]
 
 const SECTIONS: Record<Section, { path: string; label: string }[]> = {
-  catatan: [{ path: '/notes', label: 'Catatan' }, { path: '/kosakata', label: 'Kosakata' }],
-  kalender: [{ path: '/calendar', label: 'Kalender' }, { path: '/roadmap', label: 'Roadmap 90 hari' }],
   lamaran: [{ path: '/applications', label: 'Lamaran' }, { path: '/scholarships', label: 'Beasiswa' }, { path: '/documents', label: 'Dokumen' }],
   progres: [{ path: '/analytics', label: 'Ringkasan' }, { path: '/review', label: 'Review mingguan' }, { path: '/readiness', label: 'Kesiapan' }],
 }
 
 /** The Rencana menu: three pages, opened straight from the bar. */
-const PLAN_ITEMS: { section: Section; path: string; label: string; sub: string }[] = [
-  { section: 'kalender', path: '/calendar', label: 'Kalender', sub: 'Tugas, tenggat, dan roadmap 90 hari' },
+const PLAN_ITEMS: { section?: Section; path: string; label: string; sub: string }[] = [
+  { path: '/roadmap', label: 'Roadmap 90 hari', sub: 'Target mingguan dan yang tertunda' },
   { section: 'lamaran', path: '/applications', label: 'Lamaran', sub: 'Lamaran, beasiswa, dan dokumen' },
   { section: 'progres', path: '/analytics', label: 'Progres', sub: 'Jam belajar, nilai, dan kesiapan' },
 ]
 
 const ROUTES: RouteDef[] = [
-  { path: '/today', label: 'Hari ini', place: 'today', el: page(() => import('./pages/MyDay')) },
+  { path: '/today', label: 'Hari ini', place: 'today', el: page(() => import('./pages/MyDay')), alias: ['/calendar', '/planner', '/rencana', '/plan'] },
   // Program: every program page holds its own study material, tryout and practice.
   { path: '/program', label: 'Program', place: 'program', el: page(() => import('./pages/Hub')), alias: ['/programs', '/belajar', '/learn'] },
   { path: '/bi', place: 'program', el: page(() => import('./pages/BI')) },
@@ -76,11 +75,10 @@ const ROUTES: RouteDef[] = [
   { path: '/interview', label: 'Latihan wawancara', place: 'program', el: page(() => import('./pages/Interview')) },
   { path: '/mistakes', label: 'Buku kesalahan', place: 'program', el: page(() => import('./pages/Mistakes')) },
   // Catatan
-  { path: '/notes', label: 'Catatan', place: 'catatan', section: 'catatan', el: page(() => import('./pages/Notebook')) },
-  { path: '/kosakata', label: 'Kosakata', place: 'catatan', section: 'catatan', el: page(() => import('./pages/Vocabulary')), alias: ['/vocab'] },
+  { path: '/kosakata', label: 'Kosakata', place: 'kosakata', el: page(() => import('./pages/Vocabulary')), alias: ['/vocab'] },
+  { path: '/notes', label: 'Catatan', place: 'catatan', el: page(() => import('./pages/Notebook')) },
   // Rencana
-  { path: '/calendar', label: 'Kalender', place: 'rencana', section: 'kalender', el: page(() => import('./pages/Calendar')), alias: ['/planner', '/rencana', '/plan'] },
-  { path: '/roadmap', label: 'Roadmap 90 hari', place: 'rencana', section: 'kalender', el: page(() => import('./pages/Roadmap')) },
+  { path: '/roadmap', label: 'Roadmap 90 hari', place: 'rencana', el: page(() => import('./pages/Roadmap')) },
   { path: '/applications', label: 'Lamaran', place: 'rencana', section: 'lamaran', el: page(() => import('./pages/Applications')) },
   { path: '/scholarships', label: 'Beasiswa', place: 'rencana', section: 'lamaran', el: page(() => import('./pages/Scholarships')) },
   { path: '/documents', label: 'Dokumen', place: 'rencana', section: 'lamaran', el: page(() => import('./pages/Documents')) },
@@ -274,7 +272,7 @@ function ProfileMenu() {
 /* Rencana: a dropdown, not a page                                     */
 /* ------------------------------------------------------------------ */
 
-function PlanMenu({ on, where, current }: { on: boolean; where: 'top' | 'bottom'; current?: Section }) {
+function PlanMenu({ on, where, current }: { on: boolean; where: 'top' | 'bottom'; current?: string }) {
   const [open, setOpen] = useState(false)
   const route = useRoute()
   const [openedOn, setOpenedOn] = useState(route)
@@ -292,7 +290,7 @@ function PlanMenu({ on, where, current }: { on: boolean; where: 'top' | 'bottom'
       <CalendarCheck size={20} strokeWidth={1.8} /><span>Rencana</span><ChevronDown size={15} className="plan-caret" />
     </button>
     {open && <div className="menu plan-list" role="menu" aria-label="Rencana">
-      {PLAN_ITEMS.map((x) => <button key={x.path} role="menuitem" className={current === x.section ? 'current' : ''} onClick={() => { setOpen(false); navigate(x.path) }}>
+      {PLAN_ITEMS.map((x) => <button key={x.path} role="menuitem" className={current === (x.section ?? x.path) ? 'current' : ''} onClick={() => { setOpen(false); navigate(x.path) }}>
         <span>{x.label}<small>{x.sub}</small></span>
       </button>)}
     </div>}
@@ -344,7 +342,7 @@ export default function App() {
   const sectionTabs = item?.section ? SECTIONS[item.section] : null
   const places = (where: 'top' | 'bottom') => PLACES.map((p) => {
     const on = item?.place === p.id
-    if (p.id === 'rencana') return <PlanMenu key={p.id} on={on} where={where} current={item?.section} />
+    if (p.id === 'rencana') return <PlanMenu key={p.id} on={on} where={where} current={item?.section ?? item?.path} />
     const Icon = p.icon
     return <a key={p.id} href={`#${p.path}`} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><Icon size={20} strokeWidth={1.8} /><span>{p.label}</span></a>
   })

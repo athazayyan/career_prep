@@ -14,7 +14,7 @@ const FIXED_ORDER = /^(TRUE|FALSE|NOT GIVEN|YES|NO)$/i
 /** Shuffle answer options so the key position cannot be memorised.
     Remaps the answer index and any "opsi X" letter references in the explanation. */
 export function shuffleOptions(q: Question): Question {
-  if (q.options.some((o) => FIXED_ORDER.test(o.trim()))) return q
+  if (q.fixedOrder || q.options.some((o) => FIXED_ORDER.test(o.trim()))) return q
   const perm = shuffle(q.options.map((_, i) => i)) // perm[newIdx] = oldIdx
   const L = 'ABCDE'
   const explanation = q.explanation.replace(/\b([Oo]psi) ([A-E])\b/g, (_, w: string, l: string) => {

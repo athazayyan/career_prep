@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { BookOpenCheck, ClipboardList, NotebookPen, Target, Timer } from 'lucide-react'
-import { FactTiles, PracticePackages, ProgramHero } from '../components/program'
+import { FactTiles, ProgramHero } from '../components/program'
+import { ProgramTryouts } from '../components/ProgramTryouts'
+import { DrillBoard } from '../components/DrillBoard'
 import { SourceList } from '../components/workspace'
 import { Acc, Card, K, NotesBox, readTabParam, useTab, writeTabParam, type Kind } from '../components/ui'
 import { StudyEmbed } from '../components/StudyEmbed'
@@ -111,6 +113,9 @@ const TABS: { id: Tab; label: string; icon: typeof Target }[] = [
   { id: 'catatan', label: 'Catatan', icon: NotebookPen },
 ]
 
+/** "Latihan soal topik ini" opens the matching materi in Latihan soal. */
+const PRACTICE_MATERI: Record<string, string> = { 'lps-know': 'Penjaminan simpanan', lps: 'Penjaminan simpanan', tkd: 'Numerik', bumn: 'BUMN & kebangsaan', 'telkom-know': 'Telkom & TI' }
+
 /** Study shelves per program: the program's own summary first, then shared material. */
 type Shelf = 'program' | 'ekonomi' | 'technical' | 'inggris'
 const SHELVES: Record<Detail['id'], { id: Shelf; label: string }[]> = {
@@ -168,8 +173,8 @@ function ProgramDetail({ d }: { d: Detail }) {
       </Acc>)}
     </div>}
 
-    {current === 'tryout' && <PracticePackages program={d.id} mode="exam" />}
-    {current === 'latihan' && <PracticePackages key={pkg} program={d.id} initial={pkg} mode="practice" />}
+    {current === 'tryout' && <ProgramTryouts program={d.id} />}
+    {current === 'latihan' && <DrillBoard key={pkg} program={d.id} initialMateri={pkg && PRACTICE_MATERI[pkg]} />}
 
     {current === 'catatan' && <Card title={`Catatan ${d.title}`}><NotesBox id={d.id} placeholder="Jadwal, tautan pengumuman, catatan belajar…" /></Card>}
   </div>

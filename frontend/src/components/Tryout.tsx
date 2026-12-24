@@ -164,7 +164,7 @@ export function TryoutRunner({
   )
 }
 
-function TryoutResult({ questions, answers, title, elapsed, onExit }: { questions: Question[]; answers: Record<string, number>; title: string; elapsed: number; onExit: () => void }) {
+export function TryoutResult({ questions, answers, title, elapsed, onExit }: { questions: Question[]; answers: Record<string, number>; title: string; elapsed: number; onExit: () => void }) {
   const [filter, setFilter] = useState<'all' | 'wrong'>('wrong')
   const score = questions.filter((q) => answers[q.id] === q.answer).length
   const pct = Math.round((score / questions.length) * 100)
@@ -327,62 +327,6 @@ export function TryoutBuilder({
       </div>
     </div>
   )
-}
-
-/* ------------------------------------------------------------------ */
-/* Tryout (exam simulation) and Latihan soal (practice), kept apart     */
-/* ------------------------------------------------------------------ */
-
-/** Tryout: a fixed package like the real test. Timer runs, answers are reviewed at the end. */
-export function ExamStart({ pool, bank, title, count, secPerQ }: { pool: Question[]; bank: string; title: string; count: number; secPerQ: number }) {
-  const [running, setRunning] = useState<Question[] | null>(null)
-  const n = Math.min(count, pool.length)
-  const minutes = Math.max(1, Math.round((n * secPerQ) / 60))
-  if (running) return <TryoutRunner questions={running} bank={bank} title={`Tryout: ${title}`} timeLimitSec={minutes * 60} mode="exam" onExit={() => setRunning(null)} />
-  return <div className="card exam-start">
-    <div>
-      <h2>Tryout {title}</h2>
-      <p className="muted">{n} soal acak dari {pool.length} soal · {minutes} menit · seperti tes sungguhan: timer berjalan, pembahasan muncul setelah selesai.</p>
-    </div>
-    <button className="primary" disabled={!n} onClick={() => setRunning(shuffle(pool).slice(0, n).map(shuffleOptions))}>Mulai tryout</button>
-  </div>
-}
-
-/** Latihan soal: pick topics, answer at your own pace, see the explanation right away. */
-const topicGroup = (topic: string) => topic.split(':')[0].trim()
-
-export function PracticeBuilder({ pool, bank, title }: { pool: Question[]; bank: string; title: string }) {
-  const topics = useMemo(() => [...new Set(pool.map((q) => topicGroup(q.topic)))], [pool])
-  const [selTopics, setSelTopics] = useState<string[]>([])
-  const [count, setCount] = useState(10)
-  const [onlyWrong, setOnlyWrong] = useState(false)
-  const [running, setRunning] = useState<Question[] | null>(null)
-  const attempts = useStore((s) => s.attempts)
-  const wrongSet = useMemo(() => {
-    const s = new Set<string>()
-    attempts.forEach((a) => a.wrongIds.forEach((id) => s.add(id)))
-    return s
-  }, [attempts])
-  const filtered = pool.filter((q) => (selTopics.length === 0 || selTopics.includes(topicGroup(q.topic))) && (!onlyWrong || wrongSet.has(q.id)))
-  const wrongHere = pool.filter((q) => wrongSet.has(q.id)).length
-
-  if (running) return <TryoutRunner questions={running} bank={bank} title={`Latihan: ${title}`} timeLimitSec={0} mode="practice" onExit={() => setRunning(null)} />
-  return <div className="card">
-    <div className="card-head"><h2>Latihan soal {title}</h2><span className="small muted">{filtered.length} soal tersedia</span></div>
-    <p className="small muted" style={{ marginTop: 0 }}>Tanpa timer. Pembahasan muncul setiap kali kamu menjawab.</p>
-    <div className="topic-chips" role="group" aria-label="Topik">
-      <button type="button" className={`sm ${selTopics.length === 0 ? 'on' : ''}`} aria-pressed={selTopics.length === 0} onClick={() => setSelTopics([])}>Semua topik</button>
-      {topics.map((t) => <button key={t} type="button" className={`sm ${selTopics.includes(t) ? 'on' : ''}`} aria-pressed={selTopics.includes(t)}
-        onClick={() => setSelTopics(selTopics.includes(t) ? selTopics.filter((x) => x !== t) : [...selTopics, t])}>{t}</button>)}
-    </div>
-    <div className="row mt" style={{ gap: 14, alignItems: 'end' }}>
-      <label className="field">Jumlah soal
-        <select value={count} onChange={(e) => setCount(Number(e.target.value))}>{[5, 10, 20, 30, 50].map((v) => <option key={v} value={v}>{v}</option>)}</select>
-      </label>
-      {wrongHere > 0 && <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={onlyWrong} onChange={(e) => setOnlyWrong(e.target.checked)} /> Ulangi soal yang pernah salah ({wrongHere})</label>}
-      <button className="primary" disabled={!filtered.length} onClick={() => setRunning(shuffle(filtered).slice(0, Math.min(count, filtered.length)).map(shuffleOptions))}>Mulai latihan</button>
-    </div>
-  </div>
 }
 
 /* ------------------------------------------------------------------ */
