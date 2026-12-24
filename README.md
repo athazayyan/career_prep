@@ -1,6 +1,6 @@
 # Atha Career Hub
 
-Workspace pribadi Atha untuk persiapan BI, OJK, studi lanjut, karier industri, IELTS, matematika, dan coding interview. **Sidebar dipertahankan sesuai arahan terbaru.** Aplikasi langsung membuka Today, tanpa login.
+Workspace pribadi Atha untuk persiapan BI, OJK, studi lanjut, karier industri, IELTS, matematika, dan coding interview. Navigasi dibuat sederhana: empat tempat di bar atas (Hari ini, Program, Belajar, Rencana); di mobile menjadi tab bar bawah. Aplikasi langsung membuka Hari ini, tanpa login.
 
 ## Menjalankan lokal
 
@@ -21,7 +21,7 @@ Buka **http://127.0.0.1:5173**. Frontend Vite di port 5173 meneruskan `/api` ke 
 ```sh
 npm run build       # build frontend dan backend
 npm test            # unit frontend + integrasi API dalam database sementara
-npm run test:e2e    # Chromium: alur Today, seluruh menu sidebar, mobile, adapter sinkronisasi
+npm run test:e2e    # Chromium: alur Hari ini, semua kartu hub, mobile, adapter sinkronisasi
 ```
 
 Jalankan `cd frontend && npx playwright install chromium` sebelum pengujian browser pertama. Test backend membutuhkan izin membuat database sementara. Test runner hanya menguji database bernama `atha_test_*`, lalu menghapusnya; database pribadi tidak dipakai untuk data pengujian. E2E memakai mode lokal dalam browser terisolasi.
@@ -29,7 +29,7 @@ Jalankan `cd frontend && npx playwright install chromium` sebelum pengujian brow
 ## Yang tersedia
 
 - Today: fokus belajar, timer, agenda CRUD dan catatan tampil lebih dulu. Aktivitas mingguan, roadmap, tenggat, review dan jalur karier berada dalam bagian Ringkasan & target yang dapat dibuka sesuai kebutuhan.
-- Sidebar: Ruang kerja (Hari ini, Program, Rencana belajar, Catatan, Kosakata, Roadmap, Kalender), Program seleksi (PCPM BI, PCAM OJK, PCP LPS, GPTP Telkom, Studi S2, Industri), koleksi belajar, latihan, lamaran, analitik, dan pengaturan. Sidebar dapat ditutup penuh lewat tombol di kiri atas dan mengingat pilihan browser. Di mobile sidebar berupa panel geser.
+- Navigasi: bar atas berisi empat tempat. **Program** (PCPM BI, PCAM OJK, PCP LPS, GPTP Telkom, Studi S2, Industri), **Belajar** (materi, latihan soal, catatan, kosakata), dan **Rencana** (jadwal, lamaran & beasiswa, progres) masing-masing berupa halaman kartu berilustrasi dengan filter. Pengaturan, tema, dan status sinkron ada di menu profil; timer, catatan cepat, dan bookmark di tombol timer.
 - Tema hangat: latar krem, oranye untuk aksi, ungu dan kuning sebagai aksen, tab berbentuk pill dengan pilihan aktif hitam. Tema gelap memakai palet yang sama. Judul memakai Plus Jakarta Sans, teks bacaan Helvetica (Helvetica Neue/Arial sebagai fallback), dan Geist Mono untuk kode.
 - Timer berbasis timestamp tersimpan di localStorage dan tetap berjalan saat navigasi/refresh. Pilihan stopwatch, Pomodoro, dan pengaturan sesi tersedia. Tombol selesai menyimpan menit aktual, bukan estimasi durasi tugas.
 - Program (Ruang kerja → Program): katalog program seleksi seperti etalase kelas. Tiap program punya halaman sendiri dengan ringkasan, tahapan, materi, paket tryout, dan catatan. PCP LPS dan GPTP Telkom baru ditambahkan; informasi diberi label resmi/historis/perkiraan beserta sumbernya. Gaji GPTP (±Rp7–10 juta) berlabel perkiraan karena belum ada sumber resmi.

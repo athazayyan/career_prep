@@ -1,13 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowRight, Briefcase, GraduationCap, Landmark, PiggyBank, RadioTower, ShieldCheck, Sparkle, type LucideIcon } from 'lucide-react'
-import { bankById, programById, programQuestionCount, type Program, type ProgramId, type ProgramTile } from '../data/programs'
+import { Sparkle, type LucideIcon } from 'lucide-react'
+import { bankById, programById, type ProgramId, type ProgramTile } from '../data/programs'
 import { useStore } from '../store'
 import { AttemptHistory, TryoutBuilder } from './Tryout'
 import { Card } from './ui'
-
-const PROGRAM_ICONS: Record<ProgramId, LucideIcon> = {
-  bi: Landmark, ojk: ShieldCheck, lps: PiggyBank, telkom: RadioTower, s2: GraduationCap, industry: Briefcase,
-}
 
 /** A flat, colored tile with a label pill and one large icon: the catalog's "illustration". */
 export function TileArt({ tile, tag, icon: Icon, small }: { tile: ProgramTile; tag: string; icon: LucideIcon; small?: boolean }) {
@@ -18,20 +14,6 @@ export function TileArt({ tile, tag, icon: Icon, small }: { tile: ProgramTile; t
     <span className="tile-blob" />
     <Icon className="tile-icon" size={small ? 40 : 64} strokeWidth={1.4} />
   </div>
-}
-
-export function ProgramCard({ program }: { program: Program }) {
-  const attempts = useStore((s) => s.attempts)
-  const done = attempts.filter((a) => program.packages.includes(a.bank)).length
-  return <article className="program-card">
-    <TileArt tile={program.tile} tag={program.tag} icon={PROGRAM_ICONS[program.id]} />
-    <div className="program-card-body">
-      <h3>{program.name}</h3>
-      <p>{program.tagline}</p>
-      <div className="program-meta"><span>{programQuestionCount(program)} soal</span><span>{program.packages.length} paket tryout</span>{done > 0 && <span>{done}× dikerjakan</span>}</div>
-    </div>
-    <a className="btn primary block" href={`#${program.route}`} aria-label={`Buka ${program.name}`}>Buka program <ArrowRight size={16} /></a>
-  </article>
 }
 
 /** Page header shared by program pages: crumbs, big title with one highlighted word, and a short line. */

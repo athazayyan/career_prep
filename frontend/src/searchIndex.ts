@@ -8,8 +8,10 @@ import { WEEKS } from './data/roadmap'
 export interface SearchItem { kind: string; title: string; route: string; sub?: string }
 
 const PAGES: SearchItem[] = [
+  { kind: 'Halaman', title: 'Hari ini', route: '/today', sub: 'fokus hari ini, timer, agenda, catatan cepat' },
+  { kind: 'Halaman', title: 'Belajar', route: '/belajar', sub: 'materi, latihan soal, catatan, kosakata' },
+  { kind: 'Halaman', title: 'Rencana', route: '/rencana', sub: 'jadwal, lamaran, beasiswa, progres' },
   { kind: 'Halaman', title: 'Overview', route: '/overview', sub: 'ringkasan hari ini, KPI, tenggat, readiness' },
-  { kind: 'Halaman', title: 'My Day', route: '/today', sub: 'timeline blok belajar, sesi fokus, tugas hari ini' },
   { kind: 'Halaman', title: 'Study Planner', route: '/planner', sub: 'tugas, timer, pomodoro' },
   { kind: 'Halaman', title: 'Catatan', route: '/notes', sub: 'teks, tulisan tangan, kategori' },
   { kind: 'Halaman', title: 'Kosakata', route: '/kosakata', sub: 'kata & frasa baru, statistik' },
