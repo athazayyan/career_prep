@@ -1,5 +1,6 @@
 import { EXTRA_BI, EXTRA_OJK, EXTRA_REASONING } from './study/questions'
 import type { Question } from './types'
+import { qBI2, qOJK2 } from './questionsBiOjk'
 
 /*
   SEMUA SOAL DI FILE INI ADALAH SOAL LATIHAN ORISINAL buatan untuk aplikasi ini.
@@ -92,6 +93,7 @@ export const qBI: Question[] = [
   q('bi-24', 'bi', 'Kebijakan moneter', 'hard', 'Mengapa bank sentral memperhatikan ekspektasi inflasi?', ['Karena ekspektasi tidak memengaruhi penetapan harga dan upah', 'Karena ekspektasi yang terjangkar memengaruhi perilaku penetapan harga dan upah, sehingga inflasi lebih mudah dikendalikan', 'Karena ekspektasi menentukan cadangan devisa', 'Karena ekspektasi hanya relevan untuk pasar saham'], 1, 'Jika publik percaya inflasi akan berada di sasaran, kenaikan harga dan upah cenderung mengikuti. Karena itu komunikasi dan kredibilitas penting dalam ITF.'),
   q('bi-25', 'bi', 'Digitalisasi', 'medium', 'Dari sudut pandang manajemen risiko, tantangan utama ketika pembayaran digital tumbuh pesat adalah…', ['Berkurangnya kebutuhan terhadap regulasi', 'Risiko siber, fraud, perlindungan data konsumen, dan ketahanan operasional infrastruktur', 'Hilangnya kebutuhan terhadap bank sentral', 'Turunnya inklusi keuangan'], 1, 'Pertumbuhan pembayaran digital meningkatkan eksposur pada serangan siber, fraud, kebocoran data, dan gangguan sistem. Karena itu standar keamanan (misalnya pada SNAP) dan pengawasan penyelenggara penting.'),
   ...EXTRA_BI,
+  ...qBI2,
 ]
 
 /* ------------------------------------------------------------------ */
@@ -119,6 +121,7 @@ export const qOJK: Question[] = [
   q('ojk-19', 'ojk', 'Pasar modal', 'medium', 'IPO adalah…', ['Penjualan saham perusahaan tercatat di pasar sekunder', 'Penawaran umum perdana saham perusahaan kepada publik', 'Pembelian kembali saham', 'Pembagian dividen saham'], 1, 'Initial Public Offering adalah penawaran umum perdana di pasar perdana. Setelah IPO, saham diperdagangkan di bursa (pasar sekunder).'),
   q('ojk-20', 'ojk', 'Literasi keuangan', 'medium', 'Deposito memberi bunga 4% per tahun, sedangkan inflasi 5%. Secara riil, daya beli dana tersebut…', ['Naik sekitar 9%', 'Naik sekitar 1%', 'Turun sekitar 1%', 'Tidak berubah'], 2, 'Suku bunga riil ≈ 4% − 5% = −1%. Nominal dana bertambah, tetapi daya belinya turun sekitar 1% per tahun (belum memperhitungkan pajak bunga).'),
   ...EXTRA_OJK,
+  ...qOJK2,
 ]
 
 export const ALL_QUESTIONS: Question[] = [...qPotensi, ...qEnglish, ...qBI, ...qOJK]

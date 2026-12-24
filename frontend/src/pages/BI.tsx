@@ -1,9 +1,10 @@
 import { StudyModule } from '../components/StudyModule'
+import { PracticePackages } from '../components/program'
 import { CAREER_STUDY } from '../data/study/career'
 import { GroupTabs, PathwayHeader, PathwayOverview, SourceList, useGroupTab, type TabGroup } from '../components/workspace'
 import { pathwayById } from '../data/pathways'
 import { Acc, Card, Checklist, K, KindLegend, NotesBox, Sources } from '../components/ui'
-import { AttemptHistory, TryoutBuilder } from '../components/Tryout'
+import { AttemptHistory } from '../components/Tryout'
 import { CaseStudy, InterviewPractice, type CaseStudyDef } from '../components/Practice'
 import { S } from '../data/profile'
 import { BI_DOCS, BI_INTERVIEW, BI_POOL } from '../data/pathwayData'
@@ -200,7 +201,7 @@ export default function BIPage() {
       {tab === 'tryout' && (
         <div className="stack">
           <div className="callout small">Bank soal berisi {BI_POOL.length} <b>soal latihan orisinal</b> (Potensi Dasar, Kebanksentralan, Pengetahuan Umum, Bahasa Inggris). <b>Ini bukan soal asli PCPM dan bukan prediksi resmi.</b> Gunakan untuk melatih konsep dan kecepatan. Tambahkan soal Anda sendiri di Tryout Center bila perlu.</div>
-          <TryoutBuilder pool={BI_POOL} bank="bi" title="Tryout PCPM BI" defaultCount={20} secPerQ={60} />
+          <PracticePackages program="bi" />
         </div>
       )}
 

@@ -1,6 +1,6 @@
 {
- "hash": "cd235edb75683aae",
- "exportedAt": "2026-12-22T09:52:28.172Z",
+ "hash": "b73c341b818838a7",
+ "exportedAt": "2026-12-24T12:42:49.950Z",
  "paths": [
   {
    "id": "bi",
@@ -1291,23 +1291,44 @@
     "title": "Vektor, matriks, dot product, proyeksi",
     "intuition": "Vektor adalah daftar angka yang dapat dipandang sebagai panah atau titik. Dot product mengukur seberapa \"searah\" dua vektor, sehingga menjadi dasar cosine similarity untuk embedding NLP. Matriks adalah transformasi linear: perkalian matriks berarti menyusun dua transformasi.",
     "formulas": [
-     "u·v = Σᵢ uᵢvᵢ = ‖u‖‖v‖ cos θ",
-     "‖u‖₂ = √(u·u)",
-     "proj_u(v) = (v·u / u·u) u",
-     "(AB)ᵢⱼ = Σₖ Aᵢₖ Bₖⱼ ; (AB)ᵀ = BᵀAᵀ"
+     {
+      "label": "Dot product",
+      "tex": "\\boldsymbol{u}\\cdot\\boldsymbol{v}=\\sum_{i=1}^{n}u_i v_i=\\lVert\\boldsymbol{u}\\rVert_2\\lVert\\boldsymbol{v}\\rVert_2\\cos\\theta",
+      "note": "Kalikan komponen yang seposisi, lalu jumlahkan. Sudut θ terdefinisi jika kedua vektor tak nol."
+     },
+     {
+      "label": "Panjang vektor",
+      "tex": "\\lVert\\boldsymbol{u}\\rVert_2=\\sqrt{\\boldsymbol{u}\\cdot\\boldsymbol{u}}",
+      "note": "Kuadratkan tiap komponen, jumlahkan, lalu ambil akarnya."
+     },
+     {
+      "label": "Proyeksi v ke arah u",
+      "tex": "\\operatorname{proj}_{\\boldsymbol{u}}(\\boldsymbol{v})=\\frac{\\boldsymbol{v}\\cdot\\boldsymbol{u}}{\\boldsymbol{u}\\cdot\\boldsymbol{u}}\\boldsymbol{u}",
+      "note": "Hasilnya terletak pada garis yang direntang oleh u. Jika v tegak lurus u, proyeksinya nol. Vektor u harus tak nol."
+     },
+     {
+      "label": "Perkalian matriks",
+      "tex": "(AB)_{ij}=\\sum_{k=1}^{p} A_{ik}B_{kj}",
+      "note": "Ambil dot product baris i dari A dan kolom j dari B. Keduanya harus punya p komponen."
+     },
+     {
+      "label": "Transpose hasil kali",
+      "tex": "(AB)^{\\mathsf T}=B^{\\mathsf T}A^{\\mathsf T}",
+      "note": "Saat hasil kali ditranspos, urutan matriksnya terbalik."
+     }
     ],
     "example": {
-     "q": "u = (3, 4), v = (2, 1). Hitung ‖u‖ dan proyeksi v pada u.",
+     "q": "Diketahui u = (3, 4) dan v = (2, 1). Berapa panjang u dan proyeksi v pada u?",
      "steps": [
-      "‖u‖ = √(9 + 16) = 5.",
-      "v·u = 2·3 + 1·4 = 10; u·u = 25.",
-      "proj = (10/25)(3, 4) = (1,2; 1,6)."
+      "Panjang u adalah akar dari 3² + 4², yaitu 5.",
+      "Dot product v dengan u adalah 2 × 3 + 1 × 4 = 10. Dot product u dengan dirinya sendiri adalah 25.",
+      "Kalikan u dengan 10/25 = 0,4. Komponen proyeksinya adalah x = 1,2 dan y = 1,6."
      ]
     },
     "manual": "Hitung cos θ antara (1, 2, 2) dan (2, 0, 1), lalu tentukan apakah sudutnya < 90°.",
     "numpy": {
-     "task": "Hitung cosine similarity matriks antar 3 vektor embedding sekaligus.",
-     "code": "import numpy as np\nE = np.array([[1, 0, 1], [0, 1, 1], [1, 1, 0]], dtype=float)\nEn = E / np.linalg.norm(E, axis=1, keepdims=True)\nS = En @ En.T          # S[i, j] = cos(e_i, e_j)\nprint(np.round(S, 3))"
+     "task": "Bandingkan tiga embedding. Cosine similarity membandingkan arah tiap pasangan, jadi bagi dulu setiap baris dengan panjangnya. Diagonal hasilnya bernilai 1 karena setiap vektor dibandingkan dengan dirinya sendiri.",
+     "code": "import numpy as np\n\nembeddings = np.array([\n    [1, 0, 1],\n    [0, 1, 1],\n    [1, 1, 0],\n], dtype=float)\n\n# Hitung panjang tiap vektor, lalu ubah panjangnya menjadi 1.\nlengths = np.linalg.norm(embeddings, axis=1, keepdims=True)\nunit_vectors = embeddings / lengths\n\n# Entri [i, j] membandingkan arah vektor i dan j.\nsimilarities = unit_vectors @ unit_vectors.T\nprint(np.round(similarities, 3))\n\n# [[1.  0.5 0.5]\n#  [0.5 1.  0.5]\n#  [0.5 0.5 1. ]]"
     },
     "problems": [
      {
@@ -1364,10 +1385,23 @@
     "title": "Sistem persamaan, rank, basis, ruang null",
     "intuition": "Ax = b menanyakan kombinasi kolom A mana yang menghasilkan b. Rank adalah jumlah kolom (atau baris) yang benar-benar independen, yaitu \"dimensi informasi\" matriks. Basis adalah himpunan vektor independen minimal yang merentang suatu ruang.",
     "formulas": [
-     "Solusi ada ⇔ rank(A) = rank([A | b])",
-     "Solusi tunggal (A n×n) ⇔ det A ≠ 0 ⇔ rank A = n",
-     "Rank–nullity: rank(A) + dim N(A) = jumlah kolom",
-     "Aturan Cramer 2×2: x = det(A_x)/det A"
+     {
+      "label": "Syarat sistem konsisten",
+      "tex": "A\\boldsymbol{x}=\\boldsymbol{b}\\ \\text{punya solusi}\\iff\\operatorname{rank}(A)=\\operatorname{rank}([A\\mid\\boldsymbol{b}])"
+     },
+     {
+      "label": "Solusi tunggal untuk matriks persegi",
+      "tex": "\\det(A)\\ne0\\iff\\operatorname{rank}(A)=n"
+     },
+     {
+      "label": "Rank dan dimensi ruang null",
+      "tex": "\\operatorname{rank}(A)+\\dim\\ker(A)=\\text{jumlah kolom }A"
+     },
+     {
+      "label": "Aturan Cramer",
+      "tex": "x_i=\\frac{\\det(A_i)}{\\det(A)}",
+      "note": "Jika A persegi dan determinannya tak nol, ganti kolom i dengan vektor b untuk membentuk Aᵢ."
+     }
     ],
     "example": {
      "q": "Selesaikan x + 2y = 5, 3x + 4y = 11.",
@@ -1440,10 +1474,23 @@
     "title": "Eigenvalue, eigenvector, SVD, PCA",
     "intuition": "Eigenvector adalah arah yang hanya diregangkan (tidak diputar) oleh matriks, dan eigenvalue adalah faktor regangannya. SVD menguraikan matriks apa pun menjadi rotasi, skala, rotasi. Dasar PCA, kompresi, dan analisis embedding.",
     "formulas": [
-     "Av = λv ; det(A − λI) = 0",
-     "A = UΣVᵀ (U, V ortogonal; Σ diagonal ≥ 0)",
-     "PCA: eigenvector matriks kovarians = arah variansi maksimum",
-     "Eckart–Young: aproksimasi rank-k terbaik = k nilai singular terbesar; galat spektral = σₖ₊₁"
+     {
+      "label": "Eigenvalue dan eigenvector",
+      "tex": "A\\boldsymbol{v}=\\lambda\\boldsymbol{v},\\quad \\boldsymbol{v}\\ne\\boldsymbol{0},\\quad\\det(A-\\lambda I)=0"
+     },
+     {
+      "label": "Singular value decomposition",
+      "tex": "A=U\\Sigma V^{\\mathsf T},\\quad \\sigma_1\\ge\\sigma_2\\ge\\dotsb\\ge0"
+     },
+     {
+      "label": "PCA pada data yang sudah dipusatkan",
+      "tex": "C=\\frac{1}{n-1}X_c^{\\mathsf T} X_c,\\qquad C\\boldsymbol{v}_i=\\lambda_i\\boldsymbol{v}_i",
+      "note": "Eigenvector dari C dengan eigenvalue terbesar memberi arah variasi terbesar."
+     },
+     {
+      "label": "Galat aproksimasi rank k",
+      "tex": "A_k=\\sum_{i=1}^{k}\\sigma_i\\boldsymbol{u}_i\\boldsymbol{v}_i^{\\mathsf T},\\qquad \\lVert A-A_k\\rVert_2=\\sigma_{k+1}"
+     }
     ],
     "example": {
      "q": "Eigen dari A = [[2, 1], [1, 2]].",
@@ -1516,10 +1563,23 @@
     "title": "Limit, turunan, chain rule",
     "intuition": "Turunan adalah laju perubahan sesaat. Chain rule menghitung turunan fungsi tersusun, dan inilah inti backpropagation: gradien dialirkan mundur melalui komposisi lapisan.",
     "formulas": [
-     "(f∘g)'(x) = f'(g(x))·g'(x)",
-     "d/dx eˣ = eˣ ; d/dx ln x = 1/x",
-     "σ(x) = 1/(1 + e^{−x}) ; σ'(x) = σ(x)(1 − σ(x))",
-     "L'Hôpital: lim f/g = lim f'/g' (bentuk 0/0 atau ∞/∞)"
+     {
+      "label": "Aturan rantai",
+      "tex": "(f\\circ g)^\\prime(x)=f^\\prime(g(x))\\,g^\\prime(x)"
+     },
+     {
+      "label": "Eksponensial dan logaritma",
+      "tex": "\\frac{\\mathrm d}{\\mathrm dx}e^x=e^x,\\qquad \\frac{\\mathrm d}{\\mathrm dx}\\ln x=\\frac1x\\quad(x>0)"
+     },
+     {
+      "label": "Sigmoid",
+      "tex": "\\sigma(x)=\\frac1{1+e^{-x}},\\qquad \\sigma^\\prime(x)=\\sigma(x)\\bigl(1-\\sigma(x)\\bigr)"
+     },
+     {
+      "label": "Aturan L’Hôpital",
+      "tex": "\\lim_{x\\to a}\\frac{f(x)}{g(x)}=\\lim_{x\\to a}\\frac{f^\\prime(x)}{g^\\prime(x)}",
+      "note": "Gunakan untuk bentuk 0/0 atau ∞/∞ jika syarat diferensiabilitas dan limit rasio turunan terpenuhi."
+     }
     ],
     "example": {
      "q": "Tunjukkan σ'(x) = σ(x)(1 − σ(x)).",
@@ -1532,7 +1592,7 @@
     "manual": "Turunkan f(x) = x²·e^{3x} dengan aturan perkalian dan rantai.",
     "numpy": {
      "task": "Verifikasi turunan secara numerik (central difference).",
-     "code": "import numpy as np\nsig = lambda x: 1 / (1 + np.exp(-x))\nx, h = 0.7, 1e-5\nnum = (sig(x + h) - sig(x - h)) / (2 * h)\nana = sig(x) * (1 - sig(x))\nprint(num, ana, abs(num - ana))   # selisih ~1e-11"
+     "code": "import numpy as np\n\n\ndef sigmoid(x):\n    return 1 / (1 + np.exp(-x))\n\n\nx = 0.7\nstep = 1e-5\n\nnumerical = (sigmoid(x + step) - sigmoid(x - step)) / (2 * step)\nvalue = sigmoid(x)\nanalytical = value * (1 - value)\n\nprint(f\"Turunan numerik : {numerical:.10f}\")\nprint(f\"Turunan analitik: {analytical:.10f}\")\nprint(f\"Selisih         : {abs(numerical - analytical):.2e}\")"
     },
     "problems": [
      {
@@ -1586,10 +1646,22 @@
     "title": "Integral & hubungannya dengan ekspektasi",
     "intuition": "Integral adalah akumulasi (luas di bawah kurva). Dalam probabilitas, ekspektasi variabel kontinu adalah integral x·p(x), dan normalisasi densitas berarti ∫p = 1.",
     "formulas": [
-     "∫ xⁿ dx = xⁿ⁺¹/(n+1) + C (n ≠ −1)",
-     "∫ u dv = uv − ∫ v du",
-     "E[X] = ∫ x p(x) dx ; ∫ p(x) dx = 1",
-     "∫_{−∞}^{∞} e^{−x²} dx = √π"
+     {
+      "label": "Aturan pangkat",
+      "tex": "\\int x^n\\,\\mathrm dx=\\frac{x^{n+1}}{n+1}+C,\\quad n\\ne-1"
+     },
+     {
+      "label": "Integral parsial",
+      "tex": "\\int u\\,\\mathrm dv=uv-\\int v\\,\\mathrm du"
+     },
+     {
+      "label": "Ekspektasi variabel kontinu",
+      "tex": "\\mathbb{E}[X]=\\int_{\\mathbb R} xp(x)\\,\\mathrm dx,\\qquad \\int_{\\mathbb R}p(x)\\,\\mathrm dx=1"
+     },
+     {
+      "label": "Integral Gaussian",
+      "tex": "\\int_{-\\infty}^{\\infty}e^{-x^2}\\,\\mathrm dx=\\sqrt{\\pi}"
+     }
     ],
     "example": {
      "q": "X ~ Uniform(0, 1). Hitung E[X] dan E[X²].",
@@ -1657,10 +1729,23 @@
     "title": "Turunan parsial, gradient, Jacobian, Hessian",
     "intuition": "Gradient menunjuk arah kenaikan tercepat fungsi multivariabel, dan gradient descent melangkah ke arah sebaliknya. Hessian menggambarkan kelengkungan: positif definit berarti lembah (minimum lokal).",
     "formulas": [
-     "∇f = (∂f/∂x₁, …, ∂f/∂xₙ)",
-     "H = [∂²f/∂xᵢ∂xⱼ] (simetris jika turunan kedua kontinu)",
-     "∇_w ‖Xw − y‖² = 2Xᵀ(Xw − y)",
-     "∇_x (xᵀAx) = (A + Aᵀ)x"
+     {
+      "label": "Gradien",
+      "tex": "\\nabla f=\\left(\\frac{\\partial f}{\\partial x_1},\\ldots,\\frac{\\partial f}{\\partial x_n}\\right)^{\\mathsf T}"
+     },
+     {
+      "label": "Hessian",
+      "tex": "H_{ij}=\\frac{\\partial^2 f}{\\partial x_i\\,\\partial x_j}",
+      "note": "Hessian simetris jika turunan kedua kontinu."
+     },
+     {
+      "label": "Gradien galat kuadrat",
+      "tex": "\\nabla_{\\boldsymbol{w}}\\lVert X\\boldsymbol{w}-\\boldsymbol{y}\\rVert_2^2=2X^{\\mathsf T}(X\\boldsymbol{w}-\\boldsymbol{y})"
+     },
+     {
+      "label": "Gradien bentuk kuadratik",
+      "tex": "\\nabla_{\\boldsymbol{x}}(\\boldsymbol{x}^{\\mathsf T}A\\boldsymbol{x})=(A+A^{\\mathsf T})\\boldsymbol{x}"
+     }
     ],
     "example": {
      "q": "f(x, y) = x²y + 3xy². Hitung ∇f dan H di (1, 2).",
@@ -1673,7 +1758,7 @@
     "manual": "Hitung gradient dan Hessian f(x, y) = eˣ sin y di (0, π/2).",
     "numpy": {
      "task": "Gradient check untuk least squares.",
-     "code": "import numpy as np\nrng = np.random.default_rng(0)\nX, y, w = rng.normal(size=(50, 3)), rng.normal(size=50), rng.normal(size=3)\nL = lambda w: np.sum((X @ w - y) ** 2)\ng_ana = 2 * X.T @ (X @ w - y)\nh = 1e-6\ng_num = np.array([(L(w + h*e) - L(w - h*e)) / (2*h) for e in np.eye(3)])\nprint(np.max(np.abs(g_ana - g_num)))   # ~1e-6 atau lebih kecil"
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nfeatures = rng.normal(size=(50, 3))\ntargets = rng.normal(size=50)\nweights = rng.normal(size=3)\n\n\ndef squared_error(params):\n    residuals = features @ params - targets\n    return np.sum(residuals ** 2)\n\n\n# Perturbasi satu bobot per iterasi agar tiap turunan parsial bisa dicek.\nstep = 1e-6\nnumerical = np.empty_like(weights)\nfor i, direction in enumerate(np.eye(weights.size)):\n    error_plus = squared_error(weights + step * direction)\n    error_minus = squared_error(weights - step * direction)\n    numerical[i] = (error_plus - error_minus) / (2 * step)\n\nanalytical = 2 * features.T @ (features @ weights - targets)\nprint(f\"Selisih terbesar: {np.max(np.abs(numerical - analytical)):.2e}\")"
     },
     "problems": [
      {
@@ -1729,10 +1814,23 @@
     "title": "Probabilitas bersyarat & Teorema Bayes",
     "intuition": "Bayes memperbarui keyakinan setelah melihat bukti. Kesalahan umum adalah mengabaikan prior (base rate): tes yang akurat untuk penyakit langka tetap menghasilkan banyak positif palsu.",
     "formulas": [
-     "P(A|B) = P(A∩B)/P(B)",
-     "P(A|B) = P(B|A)P(A)/P(B)",
-     "P(B) = Σᵢ P(B|Aᵢ)P(Aᵢ)",
-     "Independen: P(A∩B) = P(A)P(B)"
+     {
+      "label": "Peluang bersyarat",
+      "tex": "P(A\\mid B)=\\frac{P(A\\cap B)}{P(B)},\\quad P(B)>0"
+     },
+     {
+      "label": "Teorema Bayes",
+      "tex": "P(A\\mid B)=\\frac{P(B\\mid A)P(A)}{P(B)}"
+     },
+     {
+      "label": "Hukum probabilitas total",
+      "tex": "P(B)=\\sum_i P(B\\mid A_i)P(A_i)",
+      "note": "Kejadian Aᵢ membagi seluruh ruang sampel tanpa tumpang tindih."
+     },
+     {
+      "label": "Kejadian independen",
+      "tex": "P(A\\cap B)=P(A)P(B)"
+     }
     ],
     "example": {
      "q": "Sensitivitas 99%, spesifisitas 95%, prevalensi 1%. P(sakit | positif)?",
@@ -1745,7 +1843,7 @@
     "manual": "Sebuah filter: P(spam) = 0,2, P(kata \"gratis\"|spam) = 0,6, P(\"gratis\"|bukan spam) = 0,05. Hitung P(spam|\"gratis\").",
     "numpy": {
      "task": "Simulasikan contoh tes penyakit untuk memverifikasi Bayes.",
-     "code": "import numpy as np\nrng = np.random.default_rng(0)\nn = 1_000_000\nsick = rng.random(n) < 0.01\npos = np.where(sick, rng.random(n) < 0.99, rng.random(n) < 0.05)\nprint(sick[pos].mean())   # ≈ 0.167"
+     "code": "import numpy as np\n\nrng = np.random.default_rng(0)\npopulation = 1_000_000\nhas_condition = rng.random(population) < 0.01\n\n# Positif pada 99% orang sakit dan 5% orang sehat.\npositive_probability = np.where(has_condition, 0.99, 0.05)\ntests_positive = rng.random(population) < positive_probability\n\n# Dari semua hasil positif, berapa bagian yang benar-benar sakit?\nposterior = has_condition[tests_positive].mean()\nprint(f\"P(sakit | positif) ≈ {posterior:.1%}\")"
     },
     "problems": [
      {
@@ -1799,11 +1897,26 @@
     "title": "Variabel acak, distribusi, ekspektasi, variansi",
     "intuition": "Variabel acak memetakan hasil eksperimen ke angka. Ekspektasi adalah rata-rata jangka panjang, dan variansi adalah sebaran di sekitar rata-rata. Distribusi kunci untuk ML: Bernoulli, Binomial, Poisson, Normal, Uniform, Exponential.",
     "formulas": [
-     "E[aX + b] = aE[X] + b ; Var(aX + b) = a²Var(X)",
-     "Var(X) = E[X²] − (E[X])²",
-     "Binomial(n, p): mean np, var np(1−p)",
-     "X, Y independen: Var(X ± Y) = Var X + Var Y",
-     "Normal: P(|Z| < 1,96) ≈ 0,95"
+     {
+      "label": "Transformasi linear",
+      "tex": "\\mathbb E[aX+b]=a\\mathbb E[X]+b,\\quad \\operatorname{Var}(aX+b)=a^2\\operatorname{Var}(X)"
+     },
+     {
+      "label": "Variansi dari momen",
+      "tex": "\\operatorname{Var}(X)=\\mathbb E[X^2]-\\bigl(\\mathbb E[X]\\bigr)^2"
+     },
+     {
+      "label": "Distribusi binomial",
+      "tex": "X\\sim\\operatorname{Binomial}(n,p)\\ \\Rightarrow\\ \\mathbb E[X]=np,\\quad \\operatorname{Var}(X)=np(1-p)"
+     },
+     {
+      "label": "Variansi untuk peubah independen",
+      "tex": "\\operatorname{Var}(X\\pm Y)=\\operatorname{Var}(X)+\\operatorname{Var}(Y)"
+     },
+     {
+      "label": "Normal standar",
+      "tex": "Z\\sim\\mathcal N(0,1)\\ \\Rightarrow\\ P(|Z|<1{,}96)\\approx0{,}95"
+     }
     ],
     "example": {
      "q": "X ~ Binomial(10; 0,3). Hitung mean & variansi.",
@@ -1870,11 +1983,24 @@
     "title": "Estimasi (MLE), confidence interval, uji hipotesis",
     "intuition": "MLE memilih parameter yang membuat data paling mungkin terjadi. Confidence interval memberi rentang yang, dalam pengulangan sampel, memuat parameter sebenarnya dengan proporsi tertentu. Uji hipotesis menilai apakah data tidak konsisten dengan H₀.",
     "formulas": [
-     "MLE Bernoulli: p̂ = (jumlah sukses)/n",
-     "SE(x̄) = σ/√n",
-     "CI 95% (σ diketahui): x̄ ± 1,96·σ/√n",
-     "z = (x̄ − μ₀)/(σ/√n)",
-     "p-value: peluang hasil seekstrem ini jika H₀ benar"
+     {
+      "label": "MLE untuk Bernoulli",
+      "tex": "\\widehat p=\\frac{\\text{jumlah sukses}}{n}"
+     },
+     {
+      "label": "Standard error rata-rata",
+      "tex": "\\operatorname{SE}(\\bar{x})=\\frac{\\sigma}{\\sqrt n}"
+     },
+     {
+      "label": "Interval kepercayaan 95% jika σ diketahui",
+      "tex": "\\bar{x}\\pm 1{,}96\\,\\frac{\\sigma}{\\sqrt n}",
+      "note": "Gunakan untuk data normal atau pendekatan normal yang memadai."
+     },
+     {
+      "label": "Statistik uji z",
+      "tex": "z=\\frac{\\bar{x}-\\mu_0}{\\sigma/\\sqrt{n}}",
+      "note": "p-value adalah peluang memperoleh statistik uji setidaknya seekstrem hasil yang diamati jika H₀ benar."
+     }
     ],
     "example": {
      "q": "n = 100, x̄ = 50, σ = 10. CI 95% untuk μ?",
@@ -1941,9 +2067,20 @@
     "title": "Regresi linear",
     "intuition": "Regresi linear mencari garis/bidang yang meminimalkan jumlah kuadrat residu. Koefisien adalah perubahan rata-rata y per satu unit x (ceteris paribus).",
     "formulas": [
-     "β̂ = (XᵀX)⁻¹Xᵀy",
-     "Sederhana: b₁ = Σ(x−x̄)(y−ȳ)/Σ(x−x̄)², b₀ = ȳ − b₁x̄",
-     "R² = 1 − SSE/SST"
+     {
+      "label": "Koefisien kuadrat terkecil",
+      "tex": "\\widehat{\\boldsymbol{\\beta}}=(X^{\\mathsf T}X)^{-1}X^{\\mathsf T}\\boldsymbol y",
+      "note": "Bentuk ini berlaku jika kolom X independen sehingga XᵀX bisa diinvers."
+     },
+     {
+      "label": "Slope dan intersep regresi sederhana",
+      "tex": "b_1=\\frac{\\sum_i(x_i-\\bar{x})(y_i-\\bar{y})}{\\sum_i(x_i-\\bar{x})^2},\\qquad b_0=\\bar{y}-b_1\\bar{x}"
+     },
+     {
+      "label": "Koefisien determinasi",
+      "tex": "R^2=1-\\frac{\\mathrm{SSE}}{\\mathrm{SST}}",
+      "note": "SSE adalah jumlah kuadrat galat. SST adalah jumlah kuadrat selisih y dari rata-ratanya."
+     }
     ],
     "example": {
      "q": "x = (1, 2, 3), y = (2, 4, 5). Garis OLS?",
@@ -2011,10 +2148,24 @@
     "title": "Gradient descent & convexity",
     "intuition": "Gradient descent mengambil langkah kecil berlawanan arah gradien. Pada fungsi konveks, setiap minimum lokal adalah minimum global, sehingga GD dengan learning rate yang tepat pasti menuju solusi optimal.",
     "formulas": [
-     "x_{t+1} = x_t − η∇f(x_t)",
-     "f konveks ⇔ f(θx + (1−θ)y) ≤ θf(x) + (1−θ)f(y)",
-     "f dua kali terturunkan: konveks ⇔ Hessian PSD",
-     "L-smooth: η < 2/L menjamin penurunan untuk kuadratik"
+     {
+      "label": "Langkah gradient descent",
+      "tex": "\\boldsymbol{x}_{t+1}=\\boldsymbol{x}_t-\\eta\\nabla f(\\boldsymbol{x}_t)"
+     },
+     {
+      "label": "Definisi konveks",
+      "tex": "f(\\theta x+(1-\\theta)y)\\le\\theta f(x)+(1-\\theta)f(y),\\quad 0\\le\\theta\\le1"
+     },
+     {
+      "label": "Uji Hessian pada domain konveks",
+      "tex": "f\\ \\text{konveks}\\iff \\nabla^2 f(x)\\succeq 0\\ \\text{untuk semua }x",
+      "note": "Berlaku untuk fungsi dua kali diferensiabel pada domain terbuka yang konveks."
+     },
+     {
+      "label": "Ukuran langkah untuk gradien L-Lipschitz",
+      "tex": "0<\\eta<\\frac{2}{L}",
+      "note": "Pada titik dengan gradien tak nol, pilihan ini menurunkan nilai fungsi untuk gradien yang memenuhi kondisi tersebut."
+     }
     ],
     "example": {
      "q": "f(x) = (x − 3)², x₀ = 0, η = 0,1. Hitung x₁, x₂.",
@@ -2084,10 +2235,23 @@
     "title": "Regularization & constrained optimization",
     "intuition": "Regularisasi menambahkan penalti kompleksitas agar model tidak overfit. Ridge (L2) mengecilkan koefisien, Lasso (L1) mendorong sebagian koefisien menjadi nol. Optimisasi berkendala diselesaikan dengan pengali Lagrange dan kondisi KKT.",
     "formulas": [
-     "Ridge: β̂ = (XᵀX + λI)⁻¹Xᵀy",
-     "Lasso: min ‖y − Xβ‖² + λ‖β‖₁",
-     "Lagrange: ∇f = μ∇g pada g(x) = c",
-     "KKT (min f s.t. g ≤ 0): ∇f + μ∇g = 0, μ ≥ 0, μg = 0"
+     {
+      "label": "Ridge",
+      "tex": "\\widehat{\\boldsymbol{\\beta}}=(X^{\\mathsf T}X+\\lambda I)^{-1}X^{\\mathsf T}\\boldsymbol y",
+      "note": "Bentuk ini berlaku saat semua koefisien dalam X diregularkan. Biasanya intersep dikecualikan."
+     },
+     {
+      "label": "Lasso",
+      "tex": "\\min_{\\boldsymbol{\\beta}}\\ \\lVert\\boldsymbol y-X\\boldsymbol{\\beta}\\rVert_2^2+\\lambda\\lVert\\boldsymbol{\\beta}\\rVert_1"
+     },
+     {
+      "label": "Pengali Lagrange",
+      "tex": "\\nabla f(x)=\\mu\\nabla g(x),\\quad g(x)=c"
+     },
+     {
+      "label": "KKT untuk kendala g(x) ≤ 0",
+      "tex": "\\nabla f(x)+\\mu\\nabla g(x)=0,\\quad g(x)\\le0,\\quad \\mu\\ge0,\\quad \\mu g(x)=0"
+     }
     ],
     "example": {
      "q": "Maksimalkan xy dengan kendala x + y = 10.",
@@ -2157,9 +2321,19 @@
     "title": "Logika & pembuktian",
     "intuition": "Kuliah master sering menyajikan teorema dan bukti. Anda perlu nyaman membaca dan menulis bukti langsung, kontraposisi, kontradiksi, dan induksi. Ini area nilai B Anda (Struktur Diskrit) yang paling perlu dipoles.",
     "formulas": [
-     "p → q ≡ ¬q → ¬p ≡ ¬p ∨ q",
-     "¬(∀x P) ≡ ∃x ¬P",
-     "Induksi: P(n₀) dan P(k) ⇒ P(k+1)"
+     {
+      "label": "Implikasi dan kontraposisi",
+      "tex": "(p\\Rightarrow q)\\equiv(\\neg q\\Rightarrow\\neg p)\\equiv(\\neg p\\lor q)"
+     },
+     {
+      "label": "Negasi kuantor universal",
+      "tex": "\\neg(\\forall x\\,P(x))\\equiv \\exists x\\,\\neg P(x)"
+     },
+     {
+      "label": "Induksi",
+      "tex": "P(n_0),\\quad \\forall k\\ge n_0:\\ P(k)\\Rightarrow P(k+1)",
+      "note": "Buktikan kasus awal. Lalu tunjukkan bahwa jika klaim benar di langkah k, klaim juga benar di k + 1."
+     }
     ],
     "example": {
      "q": "Buktikan Σᵢ₌₁ⁿ i = n(n + 1)/2.",
@@ -2229,9 +2403,19 @@
     "title": "Kombinatorika",
     "intuition": "Menghitung tanpa mendaftar satu per satu. Dipakai untuk probabilitas diskrit, analisis algoritma, dan argumen union bound atau pigeonhole.",
     "formulas": [
-     "P(n, k) = n!/(n − k)! ; C(n, k) = n!/(k!(n − k)!)",
-     "Bintang & batang: solusi x₁+…+x_k = n (xᵢ ≥ 0) = C(n + k − 1, k − 1)",
-     "Pigeonhole: n + 1 objek ke n kotak, ada kotak berisi ≥ 2"
+     {
+      "label": "Permutasi dan kombinasi",
+      "tex": "P(n,k)=\\frac{n!}{(n-k)!},\\qquad \\binom nk=\\frac{n!}{k!(n-k)!}",
+      "note": "Permutasi menghitung urutan. Kombinasi menghitung pilihan tanpa memperhatikan urutan."
+     },
+     {
+      "label": "Stars and bars",
+      "tex": "x_1+\\cdots+x_k=n,\\quad x_i\\ge0\\qquad\\Rightarrow\\qquad \\binom{n+k-1}{k-1}\\ \\text{solusi bilangan bulat}"
+     },
+     {
+      "label": "Prinsip rumah merpati",
+      "tex": "n+1\\ \\text{objek di }n\\ \\text{kotak}\\ \\Rightarrow\\ \\text{ada kotak berisi setidaknya dua objek}"
+     }
     ],
     "example": {
      "q": "Berapa cara memilih 3 dari 10 orang?",
@@ -2295,10 +2479,24 @@
     "title": "Relasi, graf, complexity dasar",
     "intuition": "Relasi ekuivalensi mempartisi himpunan menjadi kelas. Graf memodelkan jaringan dan dependensi (kekuatan Anda: Teori Graf A). Complexity dasar mengukur sumber daya algoritma (Big-O, P vs NP secara konseptual).",
     "formulas": [
-     "Ekuivalensi: refleksif, simetris, transitif",
-     "Handshaking: Σ deg(v) = 2|E|",
-     "Pohon n simpul: n − 1 sisi",
-     "|E(Kₙ)| = n(n − 1)/2"
+     {
+      "label": "Relasi ekuivalensi",
+      "tex": "a\\sim a,\\quad a\\sim b\\Rightarrow b\\sim a,\\quad (a\\sim b\\land b\\sim c)\\Rightarrow a\\sim c",
+      "note": "Ketiga sifat ini disebut refleksif, simetris, dan transitif."
+     },
+     {
+      "label": "Jumlah derajat graf tak berarah",
+      "tex": "\\sum_{v\\in V}\\deg(v)=2|E|",
+      "note": "Setiap sisi menyumbang dua ujung."
+     },
+     {
+      "label": "Jumlah sisi pohon",
+      "tex": "|E|=|V|-1"
+     },
+     {
+      "label": "Jumlah sisi graf lengkap",
+      "tex": "|E(K_n)|=\\binom n2=\\frac{n(n-1)}{2}"
+     }
     ],
     "example": {
      "q": "Graf 6 simpul dengan derajat (3, 3, 2, 2, 1, 1). Berapa sisi?",
@@ -5626,6 +5824,18 @@
     "study-bi-1",
     "study-bi-2",
     "study-bi-3",
+    "bi2-1",
+    "bi2-2",
+    "bi2-3",
+    "bi2-4",
+    "bi2-5",
+    "bi2-6",
+    "bi2-7",
+    "bi2-8",
+    "bi2-9",
+    "bi2-10",
+    "bi2-11",
+    "bi2-12",
     "en-1",
     "en-2",
     "en-3",
@@ -5687,6 +5897,16 @@
     "study-ojk-1",
     "study-ojk-2",
     "study-ojk-3",
+    "ojk2-1",
+    "ojk2-2",
+    "ojk2-3",
+    "ojk2-4",
+    "ojk2-5",
+    "ojk2-6",
+    "ojk2-7",
+    "ojk2-8",
+    "ojk2-9",
+    "ojk2-10",
     "en-1",
     "en-2",
     "en-3",
@@ -5760,7 +5980,19 @@
     "bi-25",
     "study-bi-1",
     "study-bi-2",
-    "study-bi-3"
+    "study-bi-3",
+    "bi2-1",
+    "bi2-2",
+    "bi2-3",
+    "bi2-4",
+    "bi2-5",
+    "bi2-6",
+    "bi2-7",
+    "bi2-8",
+    "bi2-9",
+    "bi2-10",
+    "bi2-11",
+    "bi2-12"
    ]
   },
   {
@@ -5791,12 +6023,313 @@
     "ojk-20",
     "study-ojk-1",
     "study-ojk-2",
-    "study-ojk-3"
+    "study-ojk-3",
+    "ojk2-1",
+    "ojk2-2",
+    "ojk2-3",
+    "ojk2-4",
+    "ojk2-5",
+    "ojk2-6",
+    "ojk2-7",
+    "ojk2-8",
+    "ojk2-9",
+    "ojk2-10"
+   ]
+  },
+  {
+   "id": "lps",
+   "title": "PCP LPS (campuran)",
+   "secPerQ": 60,
+   "defaultCount": 25,
+   "questionIds": [
+    "pd-num-1",
+    "pd-num-2",
+    "pd-num-3",
+    "pd-num-4",
+    "pd-num-5",
+    "pd-num-6",
+    "pd-num-7",
+    "pd-num-8",
+    "pd-num-9",
+    "pd-num-10",
+    "pd-log-1",
+    "pd-log-2",
+    "pd-log-3",
+    "pd-log-4",
+    "pd-log-5",
+    "pd-ver-1",
+    "pd-ver-2",
+    "pd-ver-3",
+    "pd-ver-4",
+    "pd-ver-5",
+    "study-tpd-1",
+    "study-tpd-2",
+    "study-tpd-3",
+    "lps-1",
+    "lps-2",
+    "lps-3",
+    "lps-4",
+    "lps-5",
+    "lps-6",
+    "lps-7",
+    "lps-8",
+    "lps-9",
+    "lps-10",
+    "lps-11",
+    "lps-12",
+    "lps-13",
+    "lps-14",
+    "lps-15",
+    "lps-16",
+    "lps-17",
+    "lps-18",
+    "lps-19",
+    "lps-20",
+    "lps-21",
+    "lps-22",
+    "lps-23",
+    "lps-24",
+    "lps-25",
+    "en-1",
+    "en-2",
+    "en-3",
+    "en-4",
+    "en-5",
+    "en-6",
+    "en-7"
+   ]
+  },
+  {
+   "id": "lps-know",
+   "title": "Pengetahuan LPS & penjaminan",
+   "secPerQ": 45,
+   "defaultCount": 15,
+   "questionIds": [
+    "lps-1",
+    "lps-2",
+    "lps-3",
+    "lps-4",
+    "lps-5",
+    "lps-6",
+    "lps-7",
+    "lps-8",
+    "lps-9",
+    "lps-10",
+    "lps-11",
+    "lps-12",
+    "lps-13",
+    "lps-14",
+    "lps-15",
+    "lps-16",
+    "lps-17",
+    "lps-18",
+    "lps-19",
+    "lps-20",
+    "lps-21",
+    "lps-22",
+    "lps-23",
+    "lps-24",
+    "lps-25"
+   ]
+  },
+  {
+   "id": "telkom",
+   "title": "GPTP Telkom (campuran)",
+   "secPerQ": 60,
+   "defaultCount": 30,
+   "questionIds": [
+    "tkd-1",
+    "tkd-2",
+    "tkd-3",
+    "tkd-4",
+    "tkd-5",
+    "tkd-6",
+    "tkd-7",
+    "tkd-8",
+    "tkd-9",
+    "tkd-10",
+    "tkd-11",
+    "tkd-12",
+    "tkd-13",
+    "tkd-14",
+    "tkd-15",
+    "tkd-16",
+    "pd-num-1",
+    "pd-num-2",
+    "pd-num-3",
+    "pd-num-4",
+    "pd-num-5",
+    "pd-num-6",
+    "pd-num-7",
+    "pd-num-8",
+    "pd-num-9",
+    "pd-num-10",
+    "pd-log-1",
+    "pd-log-2",
+    "pd-log-3",
+    "pd-log-4",
+    "pd-log-5",
+    "pd-ver-1",
+    "pd-ver-2",
+    "pd-ver-3",
+    "pd-ver-4",
+    "pd-ver-5",
+    "study-tpd-1",
+    "study-tpd-2",
+    "study-tpd-3",
+    "bumn-1",
+    "bumn-2",
+    "bumn-3",
+    "bumn-4",
+    "bumn-5",
+    "bumn-6",
+    "bumn-7",
+    "bumn-8",
+    "bumn-9",
+    "bumn-10",
+    "bumn-11",
+    "bumn-12",
+    "bumn-13",
+    "tel-1",
+    "tel-2",
+    "tel-3",
+    "tel-4",
+    "tel-5",
+    "tel-6",
+    "tel-7",
+    "tel-8",
+    "tel-9",
+    "tel-10",
+    "tel-11",
+    "tel-12",
+    "tel-13",
+    "tel-14",
+    "tel-15",
+    "tel-16",
+    "tel-17",
+    "tel-18",
+    "tel-19",
+    "tel-20",
+    "tel-21",
+    "tel-22",
+    "tel-23",
+    "tel-24",
+    "tel-25",
+    "tel-26",
+    "en-1",
+    "en-2",
+    "en-3",
+    "en-4",
+    "en-5",
+    "en-6",
+    "en-7"
+   ]
+  },
+  {
+   "id": "tkd",
+   "title": "TKD BUMN (verbal, numerik, logika)",
+   "secPerQ": 60,
+   "defaultCount": 20,
+   "questionIds": [
+    "tkd-1",
+    "tkd-2",
+    "tkd-3",
+    "tkd-4",
+    "tkd-5",
+    "tkd-6",
+    "tkd-7",
+    "tkd-8",
+    "tkd-9",
+    "tkd-10",
+    "tkd-11",
+    "tkd-12",
+    "tkd-13",
+    "tkd-14",
+    "tkd-15",
+    "tkd-16",
+    "pd-num-1",
+    "pd-num-2",
+    "pd-num-3",
+    "pd-num-4",
+    "pd-num-5",
+    "pd-num-6",
+    "pd-num-7",
+    "pd-num-8",
+    "pd-num-9",
+    "pd-num-10",
+    "pd-log-1",
+    "pd-log-2",
+    "pd-log-3",
+    "pd-log-4",
+    "pd-log-5",
+    "pd-ver-1",
+    "pd-ver-2",
+    "pd-ver-3",
+    "pd-ver-4",
+    "pd-ver-5",
+    "study-tpd-1",
+    "study-tpd-2",
+    "study-tpd-3"
+   ]
+  },
+  {
+   "id": "bumn",
+   "title": "AKHLAK & wawasan kebangsaan",
+   "secPerQ": 45,
+   "defaultCount": 13,
+   "questionIds": [
+    "bumn-1",
+    "bumn-2",
+    "bumn-3",
+    "bumn-4",
+    "bumn-5",
+    "bumn-6",
+    "bumn-7",
+    "bumn-8",
+    "bumn-9",
+    "bumn-10",
+    "bumn-11",
+    "bumn-12",
+    "bumn-13"
+   ]
+  },
+  {
+   "id": "telkom-know",
+   "title": "Pengetahuan Telkom & TI",
+   "secPerQ": 45,
+   "defaultCount": 15,
+   "questionIds": [
+    "tel-1",
+    "tel-2",
+    "tel-3",
+    "tel-4",
+    "tel-5",
+    "tel-6",
+    "tel-7",
+    "tel-8",
+    "tel-9",
+    "tel-10",
+    "tel-11",
+    "tel-12",
+    "tel-13",
+    "tel-14",
+    "tel-15",
+    "tel-16",
+    "tel-17",
+    "tel-18",
+    "tel-19",
+    "tel-20",
+    "tel-21",
+    "tel-22",
+    "tel-23",
+    "tel-24",
+    "tel-25",
+    "tel-26"
    ]
   },
   {
    "id": "eng",
-   "title": "Bahasa Inggris (BI/OJK)",
+   "title": "Bahasa Inggris (BI/OJK/LPS/BUMN)",
    "secPerQ": 75,
    "defaultCount": 7,
    "questionIds": [
@@ -5807,6 +6340,71 @@
     "en-5",
     "en-6",
     "en-7"
+   ]
+  },
+  {
+   "id": "gre",
+   "title": "GRE (Quant & Verbal)",
+   "secPerQ": 105,
+   "defaultCount": 15,
+   "questionIds": [
+    "gre-q1",
+    "gre-q2",
+    "gre-q3",
+    "gre-q4",
+    "gre-q5",
+    "gre-q6",
+    "gre-q7",
+    "gre-q8",
+    "gre-q9",
+    "gre-q10",
+    "gre-q11",
+    "gre-q12",
+    "gre-q13",
+    "gre-q14",
+    "gre-q15",
+    "gre-v1",
+    "gre-v2",
+    "gre-v3",
+    "gre-v4",
+    "gre-v5",
+    "gre-v6",
+    "gre-v7",
+    "gre-v8",
+    "gre-v9",
+    "gre-v10"
+   ]
+  },
+  {
+   "id": "sat",
+   "title": "SAT (Math & Reading/Writing)",
+   "secPerQ": 80,
+   "defaultCount": 15,
+   "questionIds": [
+    "sat-m1",
+    "sat-m2",
+    "sat-m3",
+    "sat-m4",
+    "sat-m5",
+    "sat-m6",
+    "sat-m7",
+    "sat-m8",
+    "sat-m9",
+    "sat-m10",
+    "sat-m11",
+    "sat-m12",
+    "sat-m13",
+    "sat-m14",
+    "sat-w1",
+    "sat-w2",
+    "sat-w3",
+    "sat-w4",
+    "sat-w5",
+    "sat-w6",
+    "sat-w7",
+    "sat-w8",
+    "sat-w9",
+    "sat-w10"
    ]
   },
   {
@@ -7684,6 +8282,414 @@
    ]
   },
   {
+   "id": "bi2-1",
+   "topic": "Kelembagaan BI",
+   "difficulty": "easy",
+   "prompt": "Keputusan BI-Rate ditetapkan dalam…",
+   "passage": null,
+   "explanation": "RDG bulanan (dan RDG triwulanan yang diperluas) menetapkan arah kebijakan termasuk BI-Rate.",
+   "options": [
+    {
+     "id": "bi2-1:o0",
+     "text": "Rapat Dewan Gubernur (RDG)",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "bi2-1:o1",
+     "text": "Rapat Paripurna DPR",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-1:o2",
+     "text": "Sidang Kabinet",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-1:o3",
+     "text": "RUPS Bank BUMN",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bi2-2",
+   "topic": "Sistem pembayaran",
+   "difficulty": "medium",
+   "prompt": "Inisiatif Bank Indonesia untuk mengkaji dan mengembangkan Rupiah Digital (CBDC) dikenal sebagai…",
+   "passage": null,
+   "explanation": "Proyek Garuda diluncurkan BI pada 2022 sebagai payung eksplorasi Rupiah Digital.",
+   "options": [
+    {
+     "id": "bi2-2:o0",
+     "text": "Proyek Garuda",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "bi2-2:o1",
+     "text": "Proyek Nusantara",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-2:o2",
+     "text": "Proyek Merah Putih",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-2:o3",
+     "text": "Proyek Rajawali",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bi2-3",
+   "topic": "Sistem pembayaran",
+   "difficulty": "easy",
+   "prompt": "Dokumen arah kebijakan sistem pembayaran Bank Indonesia hingga 2030 disebut…",
+   "passage": null,
+   "explanation": "BSPI 2030 melanjutkan BSPI 2025, dengan fokus digitalisasi, integrasi, dan interkoneksi sistem pembayaran.",
+   "options": [
+    {
+     "id": "bi2-3:o0",
+     "text": "BSPI 2030 (Blueprint Sistem Pembayaran Indonesia)",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "bi2-3:o1",
+     "text": "RPJMN 2030",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-3:o2",
+     "text": "Masterplan P2SK",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-3:o3",
+     "text": "Roadmap Pasar Modal 2030",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bi2-4",
+   "topic": "Ekonomi moneter",
+   "difficulty": "medium",
+   "prompt": "Dalam model pengganda uang sederhana tanpa kebocoran uang tunai, rasio cadangan 10%. Tambahan cadangan Rp1 triliun dapat menambah uang beredar paling banyak…",
+   "passage": null,
+   "explanation": "Pengganda = 1 ÷ rasio cadangan = 1 ÷ 0,1 = 10. Hasilnya Rp1 triliun × 10 = Rp10 triliun. Di dunia nyata pengganda lebih kecil karena ada kebocoran.",
+   "options": [
+    {
+     "id": "bi2-4:o0",
+     "text": "Rp1 triliun",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-4:o1",
+     "text": "Rp9 triliun",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-4:o2",
+     "text": "Rp10 triliun",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "bi2-4:o3",
+     "text": "Rp100 triliun",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bi2-5",
+   "topic": "Ekonomi moneter",
+   "difficulty": "medium",
+   "prompt": "Dengan persamaan kuantitas MV = PY, jika jumlah uang tumbuh 8%, kecepatan uang tetap, dan output riil tumbuh 5%, inflasi kira-kira…",
+   "passage": null,
+   "explanation": "Dalam bentuk pertumbuhan: %ΔM + %ΔV ≈ %ΔP + %ΔY, sehingga 8 + 0 = π + 5 dan π ≈ 3%.",
+   "options": [
+    {
+     "id": "bi2-5:o0",
+     "text": "3%",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "bi2-5:o1",
+     "text": "5%",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-5:o2",
+     "text": "8%",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-5:o3",
+     "text": "13%",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bi2-6",
+   "topic": "Kebijakan moneter",
+   "difficulty": "hard",
+   "prompt": "Aturan Taylor menyarankan suku bunga kebijakan dinaikkan ketika…",
+   "passage": null,
+   "explanation": "Aturan Taylor: i = r* + π + a(π − π*) + b(output gap). Inflasi tinggi dan ekonomi yang terlalu panas menuntut suku bunga lebih tinggi.",
+   "options": [
+    {
+     "id": "bi2-6:o0",
+     "text": "Inflasi di bawah target dan output gap negatif",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-6:o1",
+     "text": "Inflasi di atas target dan/atau output di atas potensialnya",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "bi2-6:o2",
+     "text": "Nilai tukar menguat",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-6:o3",
+     "text": "Cadangan devisa naik",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bi2-7",
+   "topic": "Neraca pembayaran",
+   "difficulty": "medium",
+   "prompt": "Defisit transaksi berjalan pada dasarnya dibiayai oleh…",
+   "passage": null,
+   "explanation": "Neraca pembayaran harus seimbang: defisit di transaksi berjalan ditutup arus finansial masuk atau dengan memakai cadangan devisa.",
+   "options": [
+    {
+     "id": "bi2-7:o0",
+     "text": "Surplus transaksi modal dan finansial (arus modal masuk) atau penurunan cadangan devisa",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "bi2-7:o1",
+     "text": "Kenaikan BI-Rate",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-7:o2",
+     "text": "Penerbitan uang kartal",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-7:o3",
+     "text": "Surplus APBN",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bi2-8",
+   "topic": "Ekonomi moneter",
+   "difficulty": "medium",
+   "prompt": "Komponen yang termasuk M2 tetapi tidak termasuk M1 adalah…",
+   "passage": null,
+   "explanation": "M2 = M1 + uang kuasi (antara lain deposito berjangka) + surat berharga tertentu. Deposito tidak dapat langsung dipakai bertransaksi.",
+   "options": [
+    {
+     "id": "bi2-8:o0",
+     "text": "Uang kartal",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-8:o1",
+     "text": "Giro rupiah",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-8:o2",
+     "text": "Deposito berjangka (uang kuasi)",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "bi2-8:o3",
+     "text": "Uang elektronik",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bi2-9",
+   "topic": "Neraca pembayaran",
+   "difficulty": "easy",
+   "prompt": "Cadangan devisa USD150 miliar, dan impor rata-rata USD20 miliar per bulan. Cadangan ini setara dengan berapa bulan impor?",
+   "passage": null,
+   "explanation": "150 ÷ 20 = 7,5 bulan. Standar kecukupan internasional yang sering dipakai sekitar 3 bulan impor.",
+   "options": [
+    {
+     "id": "bi2-9:o0",
+     "text": "6 bulan",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-9:o1",
+     "text": "7,5 bulan",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "bi2-9:o2",
+     "text": "8 bulan",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-9:o3",
+     "text": "13,3 bulan",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bi2-10",
+   "topic": "Ekonomi & keuangan syariah",
+   "difficulty": "easy",
+   "prompt": "Surat Berharga Syariah Negara (SBSN) lebih dikenal sebagai…",
+   "passage": null,
+   "explanation": "SBSN adalah sukuk negara, misalnya Sukuk Ritel dan Sukuk Tabungan, yang memakai akad seperti ijarah atau wakalah.",
+   "options": [
+    {
+     "id": "bi2-10:o0",
+     "text": "Sukuk negara",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "bi2-10:o1",
+     "text": "Obligasi ritel konvensional",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-10:o2",
+     "text": "Sertifikat Bank Indonesia",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-10:o3",
+     "text": "Reksa dana syariah",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bi2-11",
+   "topic": "Ekonomi makro",
+   "difficulty": "medium",
+   "prompt": "Kurva Phillips jangka pendek menggambarkan…",
+   "passage": null,
+   "explanation": "Dalam jangka pendek, pengangguran lebih rendah cenderung disertai inflasi lebih tinggi. Dalam jangka panjang, kurva cenderung vertikal di tingkat pengangguran alamiah.",
+   "options": [
+    {
+     "id": "bi2-11:o0",
+     "text": "Hubungan positif antara pajak dan pertumbuhan",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-11:o1",
+     "text": "Trade-off antara inflasi dan pengangguran",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "bi2-11:o2",
+     "text": "Hubungan suku bunga dan nilai tukar",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-11:o3",
+     "text": "Hubungan ekspor dan impor",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bi2-12",
+   "topic": "Ekonomi makro",
+   "difficulty": "hard",
+   "prompt": "Kurs nominal rupiah tetap, sedangkan inflasi domestik lebih tinggi daripada inflasi mitra dagang. Akibatnya kurs riil rupiah…",
+   "passage": null,
+   "explanation": "Kurs riil = e × P*/P. Jika P naik lebih cepat dari P*, rupiah menguat secara riil dan barang Indonesia menjadi relatif lebih mahal.",
+   "options": [
+    {
+     "id": "bi2-12:o0",
+     "text": "Terdepresiasi sehingga ekspor lebih kompetitif",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-12:o1",
+     "text": "Terapresiasi sehingga daya saing harga ekspor menurun",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "bi2-12:o2",
+     "text": "Tidak berubah",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bi2-12:o3",
+     "text": "Selalu sama dengan kurs nominal",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
    "id": "en-1",
    "topic": "Bahasa Inggris: reading",
    "difficulty": "easy",
@@ -8698,6 +9704,4774 @@
     {
      "id": "study-ojk-3:o3",
      "text": "Perkiraan dari pesaing",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "ojk2-1",
+   "topic": "Perbankan: rasio",
+   "difficulty": "easy",
+   "prompt": "Laba bersih bank Rp2 triliun dan total aset Rp100 triliun. ROA-nya…",
+   "passage": null,
+   "explanation": "ROA = laba ÷ total aset = 2%. Regulator biasanya menghitung ROA memakai laba sebelum pajak dan rata-rata aset, tetapi konsepnya sama.",
+   "options": [
+    {
+     "id": "ojk2-1:o0",
+     "text": "0,2%",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-1:o1",
+     "text": "2%",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "ojk2-1:o2",
+     "text": "5%",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-1:o3",
+     "text": "20%",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "ojk2-2",
+   "topic": "Perbankan: rasio",
+   "difficulty": "easy",
+   "prompt": "Biaya operasional Rp80 miliar dan pendapatan operasional Rp100 miliar. BOPO-nya 80%. Artinya…",
+   "passage": null,
+   "explanation": "BOPO adalah ukuran efisiensi: biaya operasional dibanding pendapatan operasional.",
+   "options": [
+    {
+     "id": "ojk2-2:o0",
+     "text": "Bank merugi 20%",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-2:o1",
+     "text": "Setiap Rp100 pendapatan operasional memerlukan biaya Rp80. Makin rendah BOPO, makin efisien",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "ojk2-2:o2",
+     "text": "Bank harus menaikkan biaya",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-2:o3",
+     "text": "Rasio ini tidak terkait efisiensi",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "ojk2-3",
+   "topic": "Pasar modal",
+   "difficulty": "medium",
+   "prompt": "Obligasi dengan durasi lebih panjang…",
+   "passage": null,
+   "explanation": "Perubahan harga ≈ −durasi × perubahan yield. Durasi 8 dan kenaikan yield 1% berarti harga turun sekitar 8%.",
+   "options": [
+    {
+     "id": "ojk2-3:o0",
+     "text": "Kurang sensitif terhadap perubahan suku bunga",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-3:o1",
+     "text": "Lebih sensitif terhadap perubahan suku bunga",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "ojk2-3:o2",
+     "text": "Tidak terpengaruh suku bunga",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-3:o3",
+     "text": "Selalu berkupon lebih tinggi",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "ojk2-4",
+   "topic": "Pasar modal",
+   "difficulty": "easy",
+   "prompt": "Harga saham Rp5.000 dan laba per saham (EPS) Rp250. PER-nya…",
+   "passage": null,
+   "explanation": "PER = harga ÷ EPS = 5.000 ÷ 250 = 20 kali.",
+   "options": [
+    {
+     "id": "ojk2-4:o0",
+     "text": "2x",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-4:o1",
+     "text": "12,5x",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-4:o2",
+     "text": "20x",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "ojk2-4:o3",
+     "text": "25x",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "ojk2-5",
+   "topic": "Pasar modal",
+   "difficulty": "medium",
+   "prompt": "Obligasi bernilai nominal Rp1.000.000 dengan kupon 8% per tahun dibeli pada harga Rp800.000. Current yield-nya…",
+   "passage": null,
+   "explanation": "Kupon tahunan Rp80.000 ÷ harga Rp800.000 = 10%. Harga di bawah nominal membuat yield di atas kupon.",
+   "options": [
+    {
+     "id": "ojk2-5:o0",
+     "text": "6,4%",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-5:o1",
+     "text": "8%",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-5:o2",
+     "text": "10%",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "ojk2-5:o3",
+     "text": "12,5%",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "ojk2-6",
+   "topic": "IKNB",
+   "difficulty": "medium",
+   "prompt": "Dana pensiun yang dibentuk bank atau perusahaan asuransi jiwa dan terbuka untuk umum disebut…",
+   "passage": null,
+   "explanation": "DPLK = Dana Pensiun Lembaga Keuangan. DPPK = Dana Pensiun Pemberi Kerja, yang dibentuk perusahaan untuk karyawannya.",
+   "options": [
+    {
+     "id": "ojk2-6:o0",
+     "text": "DPPK",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-6:o1",
+     "text": "DPLK",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "ojk2-6:o2",
+     "text": "BPJS Ketenagakerjaan",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-6:o3",
+     "text": "Taspen",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "ojk2-7",
+   "topic": "Inovasi keuangan",
+   "difficulty": "easy",
+   "prompt": "Mekanisme uji coba terbatas bagi inovasi keuangan sebelum diatur penuh disebut…",
+   "passage": null,
+   "explanation": "Sandbox memungkinkan regulator memahami risiko inovasi dalam lingkungan terbatas dan terawasi.",
+   "options": [
+    {
+     "id": "ojk2-7:o0",
+     "text": "Regulatory sandbox",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "ojk2-7:o1",
+     "text": "Stress test",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-7:o2",
+     "text": "Due diligence",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-7:o3",
+     "text": "Tender offer",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "ojk2-8",
+   "topic": "Perlindungan konsumen",
+   "difficulty": "medium",
+   "prompt": "Jika pengaduan konsumen tidak selesai di lembaga jasa keuangan, penyelesaian sengketa di luar pengadilan dapat diajukan ke…",
+   "passage": null,
+   "explanation": "LAPS SJK adalah Lembaga Alternatif Penyelesaian Sengketa Sektor Jasa Keuangan.",
+   "options": [
+    {
+     "id": "ojk2-8:o0",
+     "text": "LAPS SJK",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "ojk2-8:o1",
+     "text": "KSSK",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-8:o2",
+     "text": "TPID",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-8:o3",
+     "text": "BI-FAST",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "ojk2-9",
+   "topic": "Perbankan: likuiditas",
+   "difficulty": "hard",
+   "prompt": "Liquidity Coverage Ratio (LCR) mengukur…",
+   "passage": null,
+   "explanation": "LCR berasal dari Basel III dengan minimum 100%. Pasangannya, NSFR, mengukur stabilitas pendanaan jangka panjang.",
+   "options": [
+    {
+     "id": "ojk2-9:o0",
+     "text": "Kecukupan modal terhadap ATMR",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-9:o1",
+     "text": "Kecukupan aset likuid berkualitas tinggi (HQLA) untuk menutup arus kas keluar bersih selama 30 hari dalam skenario stres",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "ojk2-9:o2",
+     "text": "Rasio kredit terhadap DPK",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-9:o3",
+     "text": "Rasio laba terhadap ekuitas",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "ojk2-10",
+   "topic": "IKNB",
+   "difficulty": "medium",
+   "prompt": "Risiko yang umumnya dapat diasuransikan adalah…",
+   "passage": null,
+   "explanation": "Asuransi menanggung risiko murni yang tidak pasti dan tidak disengaja. Risiko spekulatif punya peluang untung, sehingga tidak diasuransikan.",
+   "options": [
+    {
+     "id": "ojk2-10:o0",
+     "text": "Risiko spekulatif, misalnya rugi saat jual beli saham",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-10:o1",
+     "text": "Risiko murni, misalnya kebakaran yang hanya mungkin rugi atau tidak rugi",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "ojk2-10:o2",
+     "text": "Risiko yang pasti terjadi",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "ojk2-10:o3",
+     "text": "Risiko yang disengaja oleh tertanggung",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-1",
+   "topic": "Kelembagaan LPS",
+   "difficulty": "easy",
+   "prompt": "Lembaga Penjamin Simpanan dibentuk berdasarkan…",
+   "passage": null,
+   "explanation": "UU 24/2004 tentang LPS. UU 21/2011 tentang OJK, UU 23/1999 tentang BI, dan UU 4/2023 (P2SK) mengubah sejumlah ketentuan ketiganya.",
+   "options": [
+    {
+     "id": "lps-1:o0",
+     "text": "UU No. 21 Tahun 2011",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-1:o1",
+     "text": "UU No. 24 Tahun 2004",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-1:o2",
+     "text": "UU No. 23 Tahun 1999",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-1:o3",
+     "text": "UU No. 4 Tahun 2023",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-2",
+   "topic": "Kelembagaan LPS",
+   "difficulty": "easy",
+   "prompt": "Fungsi LPS menurut UU 24/2004 adalah…",
+   "passage": null,
+   "explanation": "Dua fungsi inti LPS: menjamin simpanan dan turut memelihara stabilitas sistem perbankan. UU P2SK kemudian menambah mandat, misalnya program penjaminan polis.",
+   "options": [
+    {
+     "id": "lps-2:o0",
+     "text": "Menetapkan kebijakan moneter dan BI-Rate",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-2:o1",
+     "text": "Menjamin simpanan nasabah penyimpan dan turut aktif memelihara stabilitas sistem perbankan sesuai kewenangannya",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-2:o2",
+     "text": "Mengawasi pasar modal dan lembaga pembiayaan",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-2:o3",
+     "text": "Memungut pajak atas bunga simpanan",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-3",
+   "topic": "Penjaminan simpanan",
+   "difficulty": "easy",
+   "prompt": "Batas nilai simpanan yang dijamin LPS per nasabah per bank adalah…",
+   "passage": null,
+   "explanation": "Batasnya Rp2 miliar per nasabah per bank sejak 2008. Nilai ini dapat diubah melalui peraturan, jadi cek lps.go.id sebelum ujian.",
+   "options": [
+    {
+     "id": "lps-3:o0",
+     "text": "Rp100 juta",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-3:o1",
+     "text": "Rp500 juta",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-3:o2",
+     "text": "Rp2 miliar",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-3:o3",
+     "text": "Tanpa batas",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-4",
+   "topic": "Penjaminan simpanan",
+   "difficulty": "easy",
+   "prompt": "Manakah yang BUKAN bagian dari syarat \"3T\" agar simpanan dijamin LPS?",
+   "passage": null,
+   "explanation": "3T: Tercatat, Tingkat bunga wajar (≤ tingkat bunga penjaminan), dan Tidak menyebabkan bank gagal. Lama penyimpanan bukan syarat.",
+   "options": [
+    {
+     "id": "lps-4:o0",
+     "text": "Tercatat dalam pembukuan bank",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-4:o1",
+     "text": "Tingkat bunga tidak melebihi tingkat bunga penjaminan LPS",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-4:o2",
+     "text": "Tidak melakukan tindakan yang merugikan bank, misalnya memiliki kredit macet",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-4:o3",
+     "text": "Tersimpan minimal satu tahun",
+     "position": 3,
+     "isCorrect": true
+    }
+   ]
+  },
+  {
+   "id": "lps-5",
+   "topic": "Penjaminan: hitungan",
+   "difficulty": "medium",
+   "prompt": "Nasabah memiliki tabungan Rp1,5 miliar dan deposito Rp1 miliar di Bank A, keduanya memenuhi 3T. Izin usaha Bank A dicabut. Berapa maksimal simpanan yang dijamin?",
+   "passage": null,
+   "explanation": "Batas berlaku per nasabah per bank. Semua rekening nasabah di bank yang sama dijumlahkan (Rp2,5 miliar), lalu dijamin paling banyak Rp2 miliar.",
+   "options": [
+    {
+     "id": "lps-5:o0",
+     "text": "Rp1 miliar",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-5:o1",
+     "text": "Rp1,5 miliar",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-5:o2",
+     "text": "Rp2 miliar",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-5:o3",
+     "text": "Rp2,5 miliar",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-6",
+   "topic": "Penjaminan: hitungan",
+   "difficulty": "medium",
+   "prompt": "Nasabah menyimpan Rp1,5 miliar di Bank A dan Rp1,5 miliar di Bank B. Keduanya memenuhi 3T dan kedua bank dicabut izinnya. Berapa total yang dijamin?",
+   "passage": null,
+   "explanation": "Batas Rp2 miliar dihitung terpisah untuk tiap bank. Masing-masing Rp1,5 miliar di bawah batas, sehingga totalnya Rp3 miliar dijamin.",
+   "options": [
+    {
+     "id": "lps-6:o0",
+     "text": "Rp1,5 miliar",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-6:o1",
+     "text": "Rp2 miliar",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-6:o2",
+     "text": "Rp3 miliar",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-6:o3",
+     "text": "Rp4 miliar",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-7",
+   "topic": "Penjaminan simpanan",
+   "difficulty": "medium",
+   "prompt": "Misalkan tingkat bunga penjaminan LPS untuk simpanan rupiah di bank umum adalah 4,25%. Bank menawarkan deposito berbunga 6% dan nasabah menerimanya. Status penjaminannya…",
+   "passage": null,
+   "explanation": "Simpanan berbunga di atas tingkat bunga penjaminan tidak memenuhi syarat 3T. Angka 4,25% di soal hanya contoh. Nilai resmi diumumkan LPS secara berkala.",
+   "options": [
+    {
+     "id": "lps-7:o0",
+     "text": "Dijamin penuh",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-7:o1",
+     "text": "Hanya bunganya yang dijamin",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-7:o2",
+     "text": "Tidak dijamin karena tingkat bunganya melebihi tingkat bunga penjaminan",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-7:o3",
+     "text": "Dijamin 50%",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-8",
+   "topic": "Penjaminan simpanan",
+   "difficulty": "easy",
+   "prompt": "Produk berikut yang termasuk simpanan yang dapat dijamin LPS adalah…",
+   "passage": null,
+   "explanation": "Yang dijamin adalah simpanan: giro, deposito, sertifikat deposito, tabungan, dan bentuk lain yang dipersamakan. Saham, reksa dana, dan obligasi adalah produk investasi.",
+   "options": [
+    {
+     "id": "lps-8:o0",
+     "text": "Saham",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-8:o1",
+     "text": "Reksa dana",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-8:o2",
+     "text": "Deposito",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-8:o3",
+     "text": "Obligasi korporasi",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-9",
+   "topic": "Kepesertaan & premi",
+   "difficulty": "easy",
+   "prompt": "Kepesertaan bank dalam program penjaminan LPS bersifat…",
+   "passage": null,
+   "explanation": "Setiap bank yang melakukan kegiatan usaha di wilayah Indonesia wajib menjadi peserta penjaminan.",
+   "options": [
+    {
+     "id": "lps-9:o0",
+     "text": "Hanya untuk bank BUMN",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-9:o1",
+     "text": "Wajib bagi setiap bank, baik bank umum maupun BPR/BPRS, yang beroperasi di Indonesia",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-9:o2",
+     "text": "Sukarela",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-9:o3",
+     "text": "Hanya untuk bank asing",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-10",
+   "topic": "Kepesertaan & premi",
+   "difficulty": "easy",
+   "prompt": "Siapa yang membayar premi penjaminan simpanan kepada LPS?",
+   "passage": null,
+   "explanation": "Premi dibayar oleh bank peserta. Nasabah tidak dipungut biaya untuk penjaminan.",
+   "options": [
+    {
+     "id": "lps-10:o0",
+     "text": "Nasabah penyimpan",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-10:o1",
+     "text": "Bank peserta penjaminan",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-10:o2",
+     "text": "Pemerintah melalui APBN",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-10:o3",
+     "text": "Bank Indonesia",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-11",
+   "topic": "Kepesertaan & premi",
+   "difficulty": "medium",
+   "prompt": "Misalkan premi penjaminan adalah 0,1% dari rata-rata saldo bulanan total simpanan per semester. Rata-rata simpanan sebuah bank Rp50 triliun. Premi untuk satu semester adalah…",
+   "passage": null,
+   "explanation": "0,1% × Rp50 triliun = Rp50 miliar. UU LPS awal menetapkan tarif seragam 0,1% per periode. UU P2SK membuka ruang premi berbasis risiko, jadi cek ketentuan terbaru.",
+   "options": [
+    {
+     "id": "lps-11:o0",
+     "text": "Rp5 miliar",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-11:o1",
+     "text": "Rp50 miliar",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-11:o2",
+     "text": "Rp100 miliar",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-11:o3",
+     "text": "Rp500 miliar",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-12",
+   "topic": "Resolusi bank",
+   "difficulty": "medium",
+   "prompt": "Bank Perantara (bridge bank) adalah…",
+   "passage": null,
+   "explanation": "Bank perantara menjaga kelangsungan layanan, misalnya rekening nasabah tetap dapat diakses, sambil LPS mencari pembeli atau solusi permanen.",
+   "options": [
+    {
+     "id": "lps-12:o0",
+     "text": "Bank yang didirikan LPS sebagai sarana resolusi untuk menerima pengalihan sebagian atau seluruh aset dan kewajiban bank yang ditangani",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-12:o1",
+     "text": "Bank yang memediasi transaksi valas antarnegara",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-12:o2",
+     "text": "Bank sentral sementara selama krisis",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-12:o3",
+     "text": "Bank yang khusus menyalurkan KUR",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-13",
+   "topic": "Resolusi bank",
+   "difficulty": "medium",
+   "prompt": "Metode resolusi berupa pengalihan sebagian atau seluruh aset dan kewajiban bank bermasalah kepada bank lain disebut…",
+   "passage": null,
+   "explanation": "P&A: bank penerima \"membeli\" aset dan \"mengambil alih\" kewajiban. Pilihan lain bukan metode resolusi.",
+   "options": [
+    {
+     "id": "lps-13:o0",
+     "text": "Purchase and Assumption (P&A)",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-13:o1",
+     "text": "Initial Public Offering",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-13:o2",
+     "text": "Stock split",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-13:o3",
+     "text": "Window dressing",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-14",
+   "topic": "Resolusi bank",
+   "difficulty": "hard",
+   "prompt": "Sebelum memilih cara penanganan bank, LPS membandingkan biaya tiap opsi dengan perkiraan biaya jika bank dilikuidasi. Prinsip ini disebut…",
+   "passage": null,
+   "explanation": "Least cost test memastikan opsi yang dipilih paling murah dibanding membayar klaim penjaminan dalam likuidasi. Fit and proper test menilai calon pengurus, sedangkan stress test menguji ketahanan terhadap skenario buruk.",
+   "options": [
+    {
+     "id": "lps-14:o0",
+     "text": "Least cost test",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-14:o1",
+     "text": "Stress test",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-14:o2",
+     "text": "Fit and proper test",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-14:o3",
+     "text": "Backtesting",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-15",
+   "topic": "Resolusi bank",
+   "difficulty": "medium",
+   "prompt": "Penanganan bank yang kerugiannya ditanggung lebih dulu oleh pemegang saham dan kreditur tertentu bank itu, bukan oleh dana publik, disebut…",
+   "passage": null,
+   "explanation": "Bail-in memakai sumber daya internal bank. Bail-out memakai dana pihak luar, misalnya pemerintah, sehingga menimbulkan moral hazard.",
+   "options": [
+    {
+     "id": "lps-15:o0",
+     "text": "Bail-out",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-15:o1",
+     "text": "Bail-in",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-15:o2",
+     "text": "Quantitative easing",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-15:o3",
+     "text": "Hedging",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-16",
+   "topic": "Konsep stabilitas",
+   "difficulty": "easy",
+   "prompt": "Penarikan dana besar-besaran secara serentak karena nasabah kehilangan kepercayaan pada bank disebut…",
+   "passage": null,
+   "explanation": "Penjaminan simpanan mengurangi insentif bank run karena nasabah kecil tahu simpanannya aman sampai batas tertentu.",
+   "options": [
+    {
+     "id": "lps-16:o0",
+     "text": "Window dressing",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-16:o1",
+     "text": "Bank run",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-16:o2",
+     "text": "Tapering",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-16:o3",
+     "text": "Rebalancing",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-17",
+   "topic": "Konsep stabilitas",
+   "difficulty": "medium",
+   "prompt": "Penjaminan tanpa batas dapat membuat nasabah tidak peduli pada risiko bank, sehingga bank berani mengambil risiko berlebih. Fenomena ini disebut…",
+   "passage": null,
+   "explanation": "Karena itu penjaminan dibatasi nominalnya dan disertai syarat 3T, misalnya batas tingkat bunga.",
+   "options": [
+    {
+     "id": "lps-17:o0",
+     "text": "Adverse selection",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-17:o1",
+     "text": "Moral hazard",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-17:o2",
+     "text": "Crowding out",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-17:o3",
+     "text": "Liquidity trap",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-18",
+   "topic": "Kelembagaan & koordinasi",
+   "difficulty": "medium",
+   "prompt": "Lembaga yang berwenang mencabut izin usaha bank adalah…",
+   "passage": null,
+   "explanation": "OJK mencabut izin usaha bank. Untuk bank gagal yang ditangani, pencabutan dilakukan berdasarkan permintaan atau keputusan penanganan LPS. LPS lalu membayar simpanan yang layak bayar dan melikuidasi bank.",
+   "options": [
+    {
+     "id": "lps-18:o0",
+     "text": "LPS",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-18:o1",
+     "text": "OJK",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-18:o2",
+     "text": "Bank Indonesia",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-18:o3",
+     "text": "DPR",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-19",
+   "topic": "Kelembagaan & koordinasi",
+   "difficulty": "easy",
+   "prompt": "Setelah izin usaha bank dicabut, simpanan nasabah yang layak bayar dibayarkan oleh…",
+   "passage": null,
+   "explanation": "LPS melakukan rekonsiliasi dan verifikasi, lalu membayar simpanan yang layak bayar. Sisa simpanan di atas batas menjadi tagihan dalam proses likuidasi.",
+   "options": [
+    {
+     "id": "lps-19:o0",
+     "text": "LPS, sebatas nilai yang dijamin",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-19:o1",
+     "text": "Bank Indonesia",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-19:o2",
+     "text": "OJK",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-19:o3",
+     "text": "Kementerian Keuangan",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-20",
+   "topic": "UU P2SK",
+   "difficulty": "medium",
+   "prompt": "Mandat baru LPS yang diperkenalkan UU P2SK adalah…",
+   "passage": null,
+   "explanation": "UU 4/2023 menugaskan LPS menyelenggarakan program penjaminan polis, mulai paling lambat lima tahun sejak UU diundangkan (2028).",
+   "options": [
+    {
+     "id": "lps-20:o0",
+     "text": "Program penjaminan polis asuransi",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-20:o1",
+     "text": "Pencetakan uang rupiah",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-20:o2",
+     "text": "Pengawasan pinjaman daring",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-20:o3",
+     "text": "Penetapan BI-Rate",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-21",
+   "topic": "Penjaminan simpanan",
+   "difficulty": "medium",
+   "prompt": "Simpanan dalam valuta asing di bank umum…",
+   "passage": null,
+   "explanation": "LPS menetapkan tingkat bunga penjaminan terpisah untuk rupiah dan valas di bank umum. Syarat 3T tetap berlaku.",
+   "options": [
+    {
+     "id": "lps-21:o0",
+     "text": "Tidak pernah dijamin",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-21:o1",
+     "text": "Dapat dijamin jika memenuhi syarat, termasuk tingkat bunga penjaminan untuk valas",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-21:o2",
+     "text": "Dijamin tanpa batas",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-21:o3",
+     "text": "Hanya dijamin setelah dikonversi ke rupiah",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-22",
+   "topic": "Kelembagaan & koordinasi",
+   "difficulty": "easy",
+   "prompt": "Dalam Komite Stabilitas Sistem Keuangan, LPS diwakili oleh…",
+   "passage": null,
+   "explanation": "KSSK: Menteri Keuangan (koordinator), Gubernur BI, Ketua DK OJK, dan Ketua DK LPS.",
+   "options": [
+    {
+     "id": "lps-22:o0",
+     "text": "Ketua Dewan Komisioner LPS",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-22:o1",
+     "text": "Kepala Eksekutif Pengawas Perbankan",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-22:o2",
+     "text": "Menteri BUMN",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-22:o3",
+     "text": "Gubernur BI",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-23",
+   "topic": "Analisis & data",
+   "difficulty": "medium",
+   "prompt": "Sebuah bank kecil tiba-tiba menawarkan bunga deposito jauh di atas bank lain. Mengapa hal ini menjadi sinyal risiko?",
+   "passage": null,
+   "explanation": "Perang bunga sering menandakan tekanan likuiditas. Bagi nasabah, bunga di atas tingkat penjaminan juga menghapus perlindungan LPS.",
+   "options": [
+    {
+     "id": "lps-23:o0",
+     "text": "Bunga tinggi selalu berarti bank sangat sehat",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-23:o1",
+     "text": "Bank mungkin sedang membutuhkan likuiditas mendesak, dan simpanan berbunga di atas tingkat bunga penjaminan tidak dijamin",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-23:o2",
+     "text": "Karena LPS melarang bank mengubah suku bunga",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-23:o3",
+     "text": "Karena bunga tinggi menurunkan premi",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-24",
+   "topic": "Analisis & data",
+   "difficulty": "medium",
+   "prompt": "LPS ingin memprioritaskan bank untuk pemantauan dini. Kombinasi data mana yang paling relevan?",
+   "passage": null,
+   "explanation": "Indikator likuiditas, kualitas aset, dan perilaku harga dana adalah sinyal awal kesulitan bank. Ini contoh bagus untuk wawancara: model peringatan dini berbasis data.",
+   "options": [
+    {
+     "id": "lps-24:o0",
+     "text": "Tren rasio likuiditas, konsentrasi simpanan besar, bunga deposito di atas pasar, dan NPL",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-24:o1",
+     "text": "Jumlah pengikut media sosial bank",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-24:o2",
+     "text": "Warna logo dan jumlah iklan",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-24:o3",
+     "text": "Jumlah cabang saja",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "lps-25",
+   "topic": "Konsep stabilitas",
+   "difficulty": "hard",
+   "prompt": "Mengapa batas penjaminan per nasabah, bukan penjaminan seluruh simpanan, dianggap kompromi yang baik?",
+   "passage": null,
+   "explanation": "Sebagian besar rekening berada di bawah batas sehingga terlindungi penuh. Penyimpan besar tetap punya insentif memantau kesehatan bank, sehingga moral hazard berkurang.",
+   "options": [
+    {
+     "id": "lps-25:o0",
+     "text": "Melindungi mayoritas nasabah kecil sambil menjaga disiplin pasar dari penyimpan besar",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "lps-25:o1",
+     "text": "Agar LPS tidak perlu membayar klaim apa pun",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-25:o2",
+     "text": "Agar bank tidak perlu membayar premi",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "lps-25:o3",
+     "text": "Agar nasabah besar mendapat bunga lebih tinggi",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-1",
+   "topic": "Numerik: deret",
+   "difficulty": "medium",
+   "prompt": "Lanjutkan deret huruf: A, C, F, J, O, …",
+   "passage": null,
+   "explanation": "Posisi huruf 1, 3, 6, 10, 15 dengan selisih +2, +3, +4, +5. Berikutnya +6, jadi 21, yaitu U.",
+   "options": [
+    {
+     "id": "tkd-1:o0",
+     "text": "S",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-1:o1",
+     "text": "T",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-1:o2",
+     "text": "U",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-1:o3",
+     "text": "V",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-2",
+   "topic": "Numerik: deret",
+   "difficulty": "easy",
+   "prompt": "Lanjutkan deret: 5, 7, 11, 19, 35, …",
+   "passage": null,
+   "explanation": "Selisihnya berlipat dua: 2, 4, 8, 16, lalu 32. Jadi 35 + 32 = 67.",
+   "options": [
+    {
+     "id": "tkd-2:o0",
+     "text": "51",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-2:o1",
+     "text": "63",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-2:o2",
+     "text": "67",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-2:o3",
+     "text": "70",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-3",
+   "topic": "Numerik: deret",
+   "difficulty": "easy",
+   "prompt": "Lanjutkan deret: 100, 95, 85, 70, 50, …",
+   "passage": null,
+   "explanation": "Selisih −5, −10, −15, −20, lalu −25. Jadi 50 − 25 = 25.",
+   "options": [
+    {
+     "id": "tkd-3:o0",
+     "text": "20",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-3:o1",
+     "text": "25",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-3:o2",
+     "text": "30",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-3:o3",
+     "text": "35",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-4",
+   "topic": "Numerik: deret",
+   "difficulty": "easy",
+   "prompt": "Lanjutkan deret: 2, 3, 5, 8, 13, …",
+   "passage": null,
+   "explanation": "Setiap suku adalah jumlah dua suku sebelumnya (pola Fibonacci): 8 + 13 = 21.",
+   "options": [
+    {
+     "id": "tkd-4:o0",
+     "text": "18",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-4:o1",
+     "text": "20",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-4:o2",
+     "text": "21",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-4:o3",
+     "text": "26",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-5",
+   "topic": "Numerik: aritmetika",
+   "difficulty": "medium",
+   "prompt": "Toko memberi diskon 25%, lalu diskon tambahan 10% dari harga setelah diskon. Total diskon setara dengan…",
+   "passage": null,
+   "explanation": "Harga akhir = 0,75 × 0,90 = 0,675 dari harga awal. Total diskon 1 − 0,675 = 32,5%, bukan 35%.",
+   "options": [
+    {
+     "id": "tkd-5:o0",
+     "text": "32,5%",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-5:o1",
+     "text": "35%",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-5:o2",
+     "text": "30%",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-5:o3",
+     "text": "33,5%",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-6",
+   "topic": "Numerik: soal cerita",
+   "difficulty": "medium",
+   "prompt": "Mobil berangkat pukul 08.00 dengan kecepatan 60 km/jam. Motor berangkat dari tempat yang sama pukul 09.00 dengan kecepatan 80 km/jam ke arah yang sama. Motor menyusul mobil pada pukul…",
+   "passage": null,
+   "explanation": "Pukul 09.00 mobil sudah unggul 60 km. Selisih kecepatan 20 km/jam, jadi motor butuh 60 ÷ 20 = 3 jam. Motor menyusul pukul 12.00.",
+   "options": [
+    {
+     "id": "tkd-6:o0",
+     "text": "11.00",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-6:o1",
+     "text": "11.30",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-6:o2",
+     "text": "12.00",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-6:o3",
+     "text": "13.00",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-7",
+   "topic": "Numerik: aritmetika",
+   "difficulty": "easy",
+   "prompt": "3/4 dari 2/3 dari 360 adalah…",
+   "passage": null,
+   "explanation": "3/4 × 2/3 = 1/2, dan 1/2 × 360 = 180.",
+   "options": [
+    {
+     "id": "tkd-7:o0",
+     "text": "120",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-7:o1",
+     "text": "160",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-7:o2",
+     "text": "180",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-7:o3",
+     "text": "240",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-8",
+   "topic": "Numerik: aljabar",
+   "difficulty": "easy",
+   "prompt": "Jika 3x − 7 = 2x + 5, maka nilai 2x + 1 adalah…",
+   "passage": null,
+   "explanation": "Dari 3x − 2x = 5 + 7 diperoleh x = 12. Jadi 2(12) + 1 = 25.",
+   "options": [
+    {
+     "id": "tkd-8:o0",
+     "text": "23",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-8:o1",
+     "text": "25",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-8:o2",
+     "text": "27",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-8:o3",
+     "text": "29",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-9",
+   "topic": "Numerik: statistik",
+   "difficulty": "easy",
+   "prompt": "Nilai empat tes adalah 70, 80, 90, dan x. Rata-ratanya 82. Nilai x adalah…",
+   "passage": null,
+   "explanation": "Jumlah total 4 × 82 = 328. Jadi x = 328 − 240 = 88.",
+   "options": [
+    {
+     "id": "tkd-9:o0",
+     "text": "84",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-9:o1",
+     "text": "86",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-9:o2",
+     "text": "88",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-9:o3",
+     "text": "90",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-10",
+   "topic": "Numerik: persentase",
+   "difficulty": "easy",
+   "prompt": "Jumlah pelanggan naik dari 2.400 menjadi 3.000. Kenaikannya sebesar…",
+   "passage": null,
+   "explanation": "Kenaikan 600 dibagi nilai awal 2.400 = 25%. Kesalahan umum: membagi dengan nilai akhir (600/3.000 = 20%).",
+   "options": [
+    {
+     "id": "tkd-10:o0",
+     "text": "20%",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-10:o1",
+     "text": "25%",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-10:o2",
+     "text": "30%",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-10:o3",
+     "text": "60%",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-11",
+   "topic": "Verbal: analogi",
+   "difficulty": "easy",
+   "prompt": "PELITA : GELAP = OBAT : …",
+   "passage": null,
+   "explanation": "Pelita menghilangkan gelap, dan obat menghilangkan (menyembuhkan) sakit.",
+   "options": [
+    {
+     "id": "tkd-11:o0",
+     "text": "Dokter",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-11:o1",
+     "text": "Sakit",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-11:o2",
+     "text": "Apotek",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-11:o3",
+     "text": "Pil",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-12",
+   "topic": "Verbal: sinonim",
+   "difficulty": "easy",
+   "prompt": "Sinonim MITIGASI adalah…",
+   "passage": null,
+   "explanation": "Mitigasi berarti upaya mengurangi risiko atau dampak, misalnya mitigasi bencana atau mitigasi risiko.",
+   "options": [
+    {
+     "id": "tkd-12:o0",
+     "text": "Perpindahan",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-12:o1",
+     "text": "Pengurangan dampak",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-12:o2",
+     "text": "Penundaan",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-12:o3",
+     "text": "Pengukuran",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-13",
+   "topic": "Verbal: antonim",
+   "difficulty": "easy",
+   "prompt": "Antonim KONKRET adalah…",
+   "passage": null,
+   "explanation": "Konkret berarti nyata atau berwujud. Lawannya abstrak.",
+   "options": [
+    {
+     "id": "tkd-13:o0",
+     "text": "Nyata",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-13:o1",
+     "text": "Padat",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-13:o2",
+     "text": "Abstrak",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-13:o3",
+     "text": "Jelas",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-14",
+   "topic": "Logika: silogisme",
+   "difficulty": "medium",
+   "prompt": "Semua karyawan yang lulus pelatihan mendapat sertifikat. Rina tidak mendapat sertifikat. Kesimpulan yang sah…",
+   "passage": null,
+   "explanation": "Modus tollens: lulus → sertifikat, tidak sertifikat → tidak lulus. Kita tidak tahu apakah Rina ikut lalu gagal, atau tidak ikut sama sekali, jadi opsi A dan C terlalu jauh.",
+   "options": [
+    {
+     "id": "tkd-14:o0",
+     "text": "Rina tidak mengikuti pelatihan",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-14:o1",
+     "text": "Rina bukan karyawan yang lulus pelatihan",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-14:o2",
+     "text": "Rina gagal pelatihan",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-14:o3",
+     "text": "Tidak dapat disimpulkan apa pun",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tkd-15",
+   "topic": "Logika: analitis",
+   "difficulty": "hard",
+   "prompt": "Empat cabang A, B, C, D diurutkan dari omzet tertinggi. B lebih tinggi dari C. D tepat di bawah A. C bukan yang terendah. Cabang dengan omzet terendah adalah…",
+   "passage": null,
+   "explanation": "Pasangan A-D harus berurutan. Jika A-D di posisi 1-2 atau 2-3, C terpaksa di posisi 4, padahal C bukan terendah. Jadi A-D di posisi 3-4, B dan C di 1-2 dengan B > C. Urutannya B, C, A, D, dan D terendah.",
+   "options": [
+    {
+     "id": "tkd-15:o0",
+     "text": "A",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-15:o1",
+     "text": "B",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-15:o2",
+     "text": "C",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-15:o3",
+     "text": "D",
+     "position": 3,
+     "isCorrect": true
+    }
+   ]
+  },
+  {
+   "id": "tkd-16",
+   "topic": "Figural: pola",
+   "difficulty": "easy",
+   "prompt": "Pola simbol: ▲ ■ ● ▲ ■ ● ▲ … Simbol ke-20 adalah…",
+   "passage": null,
+   "explanation": "Pola berulang setiap 3 simbol. 20 dibagi 3 bersisa 2, sehingga simbol ke-20 sama dengan simbol ke-2, yaitu ■.",
+   "options": [
+    {
+     "id": "tkd-16:o0",
+     "text": "▲",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-16:o1",
+     "text": "■",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tkd-16:o2",
+     "text": "●",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tkd-16:o3",
+     "text": "◆",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bumn-1",
+   "topic": "Core values AKHLAK",
+   "difficulty": "easy",
+   "prompt": "Core values BUMN \"AKHLAK\" adalah singkatan dari…",
+   "passage": null,
+   "explanation": "AKHLAK ditetapkan Kementerian BUMN pada 2020 sebagai nilai utama seluruh BUMN.",
+   "options": [
+    {
+     "id": "bumn-1:o0",
+     "text": "Amanah, Kompeten, Harmonis, Loyal, Adaptif, Kolaboratif",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "bumn-1:o1",
+     "text": "Amanah, Kreatif, Hemat, Loyal, Aktif, Kritis",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-1:o2",
+     "text": "Akuntabel, Kompeten, Humanis, Loyal, Agile, Kolaboratif",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-1:o3",
+     "text": "Amanah, Kompeten, Harmonis, Lugas, Aktif, Kreatif",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bumn-2",
+   "topic": "Core values AKHLAK",
+   "difficulty": "easy",
+   "prompt": "Seorang vendor yang sedang ikut tender di unit Anda mengirim hadiah mahal ke rumah. Sikap paling sesuai dengan nilai Amanah adalah…",
+   "passage": null,
+   "explanation": "Amanah: memegang teguh kepercayaan, jujur, dan berintegritas. Gratifikasi terkait jabatan wajib ditolak atau dilaporkan.",
+   "options": [
+    {
+     "id": "bumn-2:o0",
+     "text": "Menerima asalkan tidak diketahui orang lain",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-2:o1",
+     "text": "Menolak dengan sopan dan melaporkannya sesuai ketentuan gratifikasi",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "bumn-2:o2",
+     "text": "Menerima lalu membaginya dengan tim",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-2:o3",
+     "text": "Mengabaikan dan tidak membalas",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bumn-3",
+   "topic": "Core values AKHLAK",
+   "difficulty": "easy",
+   "prompt": "Unit Anda beralih ke sistem kerja baru yang belum Anda kuasai. Tindakan paling Adaptif adalah…",
+   "passage": null,
+   "explanation": "Adaptif: terus berinovasi dan antusias menghadapi perubahan. Berbagi pengetahuan juga mencerminkan Kolaboratif.",
+   "options": [
+    {
+     "id": "bumn-3:o0",
+     "text": "Tetap memakai cara lama sampai dipaksa",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-3:o1",
+     "text": "Mempelajari sistem baru secara proaktif, bertanya, dan berbagi tips ke rekan",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "bumn-3:o2",
+     "text": "Menunggu orang lain mencoba lebih dulu",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-3:o3",
+     "text": "Mengeluhkan perubahan ke atasan",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bumn-4",
+   "topic": "Core values AKHLAK",
+   "difficulty": "medium",
+   "prompt": "Dua unit berebut anggaran untuk proyek masing-masing. Respons paling Kolaboratif adalah…",
+   "passage": null,
+   "explanation": "Kolaboratif: membangun kerja sama yang sinergis. Keputusan berbasis tujuan bersama dan data lebih baik daripada adu kuat.",
+   "options": [
+    {
+     "id": "bumn-4:o0",
+     "text": "Mengajukan anggaran lebih besar agar menang",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-4:o1",
+     "text": "Mengajak unit lain menyelaraskan prioritas dengan tujuan perusahaan dan mencari pembagian yang paling berdampak",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "bumn-4:o2",
+     "text": "Menyerahkan semua keputusan ke direksi tanpa data",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-4:o3",
+     "text": "Menunda proyek sendiri tanpa penjelasan",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bumn-5",
+   "topic": "Core values AKHLAK",
+   "difficulty": "medium",
+   "prompt": "Rekan dari daerah lain sering dijadikan bahan candaan karena logatnya. Sikap yang mencerminkan Harmonis adalah…",
+   "passage": null,
+   "explanation": "Harmonis: saling peduli dan menghargai perbedaan.",
+   "options": [
+    {
+     "id": "bumn-5:o0",
+     "text": "Ikut tertawa agar suasana cair",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-5:o1",
+     "text": "Menghentikan candaan dengan sopan dan menegaskan pentingnya saling menghargai",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "bumn-5:o2",
+     "text": "Diam saja karena bukan urusan Anda",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-5:o3",
+     "text": "Melaporkan rekan itu karena logatnya",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bumn-6",
+   "topic": "Core values AKHLAK",
+   "difficulty": "medium",
+   "prompt": "Anda melihat rekan mengunggah dokumen internal perusahaan ke media sosial pribadi. Tindakan yang mencerminkan Loyal adalah…",
+   "passage": null,
+   "explanation": "Loyal: berdedikasi dan mengutamakan kepentingan bangsa dan negara, termasuk menjaga kerahasiaan dan nama baik perusahaan.",
+   "options": [
+    {
+     "id": "bumn-6:o0",
+     "text": "Membagikan unggahan itu",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-6:o1",
+     "text": "Mengingatkan rekan untuk menghapusnya dan melaporkan lewat saluran yang berlaku bila perlu",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "bumn-6:o2",
+     "text": "Mengabaikannya",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-6:o3",
+     "text": "Mengunggah dokumen lain sebagai balasan",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bumn-7",
+   "topic": "Wawasan kebangsaan",
+   "difficulty": "easy",
+   "prompt": "Sila ketiga Pancasila berbunyi…",
+   "passage": null,
+   "explanation": "Urutan: 1 Ketuhanan, 2 Kemanusiaan, 3 Persatuan Indonesia, 4 Kerakyatan, 5 Keadilan sosial.",
+   "options": [
+    {
+     "id": "bumn-7:o0",
+     "text": "Ketuhanan Yang Maha Esa",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-7:o1",
+     "text": "Kemanusiaan yang adil dan beradab",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-7:o2",
+     "text": "Persatuan Indonesia",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "bumn-7:o3",
+     "text": "Keadilan sosial bagi seluruh rakyat Indonesia",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bumn-8",
+   "topic": "Wawasan kebangsaan",
+   "difficulty": "easy",
+   "prompt": "Semboyan \"Bhinneka Tunggal Ika\" berasal dari kitab…",
+   "passage": null,
+   "explanation": "Frasa tersebut terdapat dalam Kakawin Sutasoma karya Mpu Tantular pada masa Majapahit.",
+   "options": [
+    {
+     "id": "bumn-8:o0",
+     "text": "Negarakertagama karya Mpu Prapanca",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-8:o1",
+     "text": "Sutasoma karya Mpu Tantular",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "bumn-8:o2",
+     "text": "Arjunawiwaha karya Mpu Kanwa",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-8:o3",
+     "text": "Pararaton",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bumn-9",
+   "topic": "Wawasan kebangsaan",
+   "difficulty": "easy",
+   "prompt": "UUD 1945 telah diamandemen sebanyak…",
+   "passage": null,
+   "explanation": "Empat kali, yaitu pada 1999, 2000, 2001, dan 2002.",
+   "options": [
+    {
+     "id": "bumn-9:o0",
+     "text": "Dua kali",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-9:o1",
+     "text": "Tiga kali",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-9:o2",
+     "text": "Empat kali",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "bumn-9:o3",
+     "text": "Lima kali",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bumn-10",
+   "topic": "Wawasan kebangsaan",
+   "difficulty": "medium",
+   "prompt": "Dasar konstitusional penguasaan negara atas bumi, air, dan kekayaan alam untuk sebesar-besar kemakmuran rakyat terdapat pada…",
+   "passage": null,
+   "explanation": "Pasal 33 ayat (3). Pasal ini juga sering dikaitkan dengan peran BUMN dalam perekonomian.",
+   "options": [
+    {
+     "id": "bumn-10:o0",
+     "text": "Pasal 27 UUD 1945",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-10:o1",
+     "text": "Pasal 29 UUD 1945",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-10:o2",
+     "text": "Pasal 33 UUD 1945",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "bumn-10:o3",
+     "text": "Pasal 31 UUD 1945",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bumn-11",
+   "topic": "Wawasan kebangsaan",
+   "difficulty": "easy",
+   "prompt": "Hari Lahir Pancasila diperingati setiap tanggal…",
+   "passage": null,
+   "explanation": "1 Juni merujuk pidato Soekarno di sidang BPUPKI tahun 1945. 1 Oktober adalah Hari Kesaktian Pancasila, sedangkan 28 Oktober adalah Hari Sumpah Pemuda.",
+   "options": [
+    {
+     "id": "bumn-11:o0",
+     "text": "17 Agustus",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-11:o1",
+     "text": "1 Juni",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "bumn-11:o2",
+     "text": "1 Oktober",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-11:o3",
+     "text": "28 Oktober",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bumn-12",
+   "topic": "Wawasan kebangsaan",
+   "difficulty": "easy",
+   "prompt": "Sumpah Pemuda diikrarkan pada tahun…",
+   "passage": null,
+   "explanation": "28 Oktober 1928 dalam Kongres Pemuda II. Tahun 1908 adalah berdirinya Budi Utomo.",
+   "options": [
+    {
+     "id": "bumn-12:o0",
+     "text": "1908",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-12:o1",
+     "text": "1928",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "bumn-12:o2",
+     "text": "1945",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-12:o3",
+     "text": "1965",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "bumn-13",
+   "topic": "Pengetahuan BUMN",
+   "difficulty": "medium",
+   "prompt": "Menurut UU 19/2003, Perusahaan Perseroan (Persero) adalah BUMN berbentuk perseroan terbatas yang modalnya terbagi atas saham, dengan kepemilikan negara…",
+   "passage": null,
+   "explanation": "Definisi UU 19/2003: seluruh atau paling sedikit 51% saham dimiliki negara. UU BUMN telah diubah pada 2025, jadi cek ketentuan terbaru sebelum tes.",
+   "options": [
+    {
+     "id": "bumn-13:o0",
+     "text": "Paling sedikit 25%",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-13:o1",
+     "text": "Paling sedikit 51%",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "bumn-13:o2",
+     "text": "Tepat 100%",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "bumn-13:o3",
+     "text": "Tidak diatur",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-1",
+   "topic": "Profil Telkom",
+   "difficulty": "easy",
+   "prompt": "Kode saham PT Telkom Indonesia (Persero) Tbk di Bursa Efek Indonesia adalah…",
+   "passage": null,
+   "explanation": "TLKM. Telkom juga tercatat di NYSE dengan ticker TLK.",
+   "options": [
+    {
+     "id": "tel-1:o0",
+     "text": "TLKM",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-1:o1",
+     "text": "TELK",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-1:o2",
+     "text": "TKIM",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-1:o3",
+     "text": "TBIG",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-2",
+   "topic": "Profil Telkom",
+   "difficulty": "medium",
+   "prompt": "Integrasi IndiHome ke Telkomsel pada 2023 merupakan bagian dari strategi…",
+   "passage": null,
+   "explanation": "FMC menyatukan layanan tetap (fixed broadband) dan seluler dalam satu entitas agar bundling dan efisiensi lebih mudah.",
+   "options": [
+    {
+     "id": "tel-2:o0",
+     "text": "Fixed Mobile Convergence (FMC)",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-2:o1",
+     "text": "Initial Public Offering",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-2:o2",
+     "text": "Buyback saham",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-2:o3",
+     "text": "Holding BUMN farmasi",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-3",
+   "topic": "Profil Telkom",
+   "difficulty": "medium",
+   "prompt": "Manakah yang BUKAN bagian dari strategi transformasi \"Five Bold Moves\" TelkomGroup?",
+   "passage": null,
+   "explanation": "Five Bold Moves mencakup FMC, InfraCo, DC Co, layanan IT B2B, dan DigiCo. Cek laporan tahunan terbaru untuk perkembangannya.",
+   "options": [
+    {
+     "id": "tel-3:o0",
+     "text": "Fixed Mobile Convergence",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-3:o1",
+     "text": "Pemisahan bisnis infrastruktur (InfraCo)",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-3:o2",
+     "text": "Bisnis data center (DC Co)",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-3:o3",
+     "text": "Holding perbankan syariah",
+     "position": 3,
+     "isCorrect": true
+    }
+   ]
+  },
+  {
+   "id": "tel-4",
+   "topic": "Profil Telkom",
+   "difficulty": "easy",
+   "prompt": "Mitratel (PT Dayamitra Telekomunikasi Tbk) adalah anak usaha Telkom yang bergerak di bidang…",
+   "passage": null,
+   "explanation": "Mitratel adalah perusahaan menara telekomunikasi milik TelkomGroup.",
+   "options": [
+    {
+     "id": "tel-4:o0",
+     "text": "Menara telekomunikasi",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-4:o1",
+     "text": "Perbankan",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-4:o2",
+     "text": "Asuransi",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-4:o3",
+     "text": "Logistik",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-5",
+   "topic": "Jaringan",
+   "difficulty": "easy",
+   "prompt": "Singkatan FTTH dalam layanan internet rumah adalah…",
+   "passage": null,
+   "explanation": "FTTH berarti kabel serat optik ditarik sampai ke rumah pelanggan.",
+   "options": [
+    {
+     "id": "tel-5:o0",
+     "text": "Fiber To The Home",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-5:o1",
+     "text": "Fast Transfer To Host",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-5:o2",
+     "text": "Frequency Tuned To Home",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-5:o3",
+     "text": "File Transfer Through Hub",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-6",
+   "topic": "Jaringan",
+   "difficulty": "easy",
+   "prompt": "Latensi pada jaringan adalah…",
+   "passage": null,
+   "explanation": "Latensi diukur dalam milidetik. Kapasitas data per detik disebut bandwidth atau throughput.",
+   "options": [
+    {
+     "id": "tel-6:o0",
+     "text": "Jumlah data maksimum per detik",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-6:o1",
+     "text": "Waktu tunda sejak data dikirim sampai diterima",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-6:o2",
+     "text": "Jumlah pengguna aktif",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-6:o3",
+     "text": "Kekuatan sinyal",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-7",
+   "topic": "Jaringan",
+   "difficulty": "medium",
+   "prompt": "Dalam kondisi ideal, berapa lama mengunduh file 500 MB dengan koneksi 100 Mbps?",
+   "passage": null,
+   "explanation": "500 MB = 500 × 8 = 4.000 megabit. 4.000 ÷ 100 = 40 detik. Perhatikan beda byte (B) dan bit (b).",
+   "options": [
+    {
+     "id": "tel-7:o0",
+     "text": "4 detik",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-7:o1",
+     "text": "5 detik",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-7:o2",
+     "text": "40 detik",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-7:o3",
+     "text": "50 detik",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-8",
+   "topic": "Jaringan",
+   "difficulty": "easy",
+   "prompt": "Panjang alamat IPv4 adalah…",
+   "passage": null,
+   "explanation": "IPv4 panjangnya 32 bit (sekitar 4,3 miliar alamat). IPv6 panjangnya 128 bit.",
+   "options": [
+    {
+     "id": "tel-8:o0",
+     "text": "16 bit",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-8:o1",
+     "text": "32 bit",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-8:o2",
+     "text": "64 bit",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-8:o3",
+     "text": "128 bit",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-9",
+   "topic": "Jaringan",
+   "difficulty": "easy",
+   "prompt": "Fungsi utama DNS adalah…",
+   "passage": null,
+   "explanation": "DNS (Domain Name System) berfungsi seperti buku telepon internet.",
+   "options": [
+    {
+     "id": "tel-9:o0",
+     "text": "Mengenkripsi data",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-9:o1",
+     "text": "Menerjemahkan nama domain menjadi alamat IP",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-9:o2",
+     "text": "Mempercepat CPU",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-9:o3",
+     "text": "Menyimpan cadangan file",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-10",
+   "topic": "Jaringan",
+   "difficulty": "medium",
+   "prompt": "Panggilan video real-time sering memakai UDP, bukan TCP, karena…",
+   "passage": null,
+   "explanation": "TCP menjamin keandalan dengan mengirim ulang paket, tetapi menambah tunda. Untuk aplikasi real-time, data yang telat sama buruknya dengan data hilang.",
+   "options": [
+    {
+     "id": "tel-10:o0",
+     "text": "UDP menjamin semua paket sampai berurutan",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-10:o1",
+     "text": "UDP berlatensi lebih rendah karena tidak menunggu retransmisi, dan paket yang hilang sesekali masih dapat ditoleransi",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-10:o2",
+     "text": "TCP tidak dapat membawa video",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-10:o3",
+     "text": "UDP selalu lebih aman",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-11",
+   "topic": "Jaringan",
+   "difficulty": "medium",
+   "prompt": "Router bekerja terutama pada lapisan OSI ke-…",
+   "passage": null,
+   "explanation": "Router meneruskan paket berdasarkan alamat IP di lapisan Network. Switch umumnya bekerja di lapisan 2.",
+   "options": [
+    {
+     "id": "tel-11:o0",
+     "text": "1 (Physical)",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-11:o1",
+     "text": "2 (Data Link)",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-11:o2",
+     "text": "3 (Network)",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-11:o3",
+     "text": "7 (Application)",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-12",
+   "topic": "Cloud & data center",
+   "difficulty": "easy",
+   "prompt": "Layanan email berbasis web yang langsung dipakai pengguna akhir termasuk model cloud…",
+   "passage": null,
+   "explanation": "SaaS: aplikasi siap pakai. PaaS: platform untuk membangun aplikasi. IaaS: mesin virtual, penyimpanan, dan jaringan.",
+   "options": [
+    {
+     "id": "tel-12:o0",
+     "text": "IaaS",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-12:o1",
+     "text": "PaaS",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-12:o2",
+     "text": "SaaS",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-12:o3",
+     "text": "On-premise",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-13",
+   "topic": "Cloud & data center",
+   "difficulty": "medium",
+   "prompt": "Klasifikasi Tier I sampai IV pada data center terutama menggambarkan…",
+   "passage": null,
+   "explanation": "Makin tinggi tier, makin banyak redundansi daya dan pendinginan sehingga ketersediaannya makin tinggi.",
+   "options": [
+    {
+     "id": "tel-13:o0",
+     "text": "Jumlah karyawan",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-13:o1",
+     "text": "Tingkat redundansi dan ketersediaan (uptime)",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-13:o2",
+     "text": "Luas bangunan",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-13:o3",
+     "text": "Harga sewa",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-14",
+   "topic": "Teknologi seluler",
+   "difficulty": "medium",
+   "prompt": "Keunggulan 5G dibanding 4G yang paling relevan untuk IoT industri adalah…",
+   "passage": null,
+   "explanation": "5G dirancang untuk tiga kebutuhan: eMBB (kecepatan tinggi), URLLC (latensi rendah dan andal), dan mMTC (banyak perangkat IoT).",
+   "options": [
+    {
+     "id": "tel-14:o0",
+     "text": "Hanya warna antarmuka yang lebih baik",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-14:o1",
+     "text": "Latensi sangat rendah dan kemampuan menampung banyak perangkat sekaligus",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-14:o2",
+     "text": "Tidak memerlukan BTS",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-14:o3",
+     "text": "Selalu gratis",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-15",
+   "topic": "Metrik bisnis telko",
+   "difficulty": "easy",
+   "prompt": "Pendapatan layanan bulan ini Rp1,2 triliun dari 30 juta pelanggan. ARPU-nya adalah…",
+   "passage": null,
+   "explanation": "ARPU (Average Revenue Per User) = 1.200.000.000.000 ÷ 30.000.000 = Rp40.000 per pelanggan per bulan.",
+   "options": [
+    {
+     "id": "tel-15:o0",
+     "text": "Rp4.000",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-15:o1",
+     "text": "Rp25.000",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-15:o2",
+     "text": "Rp40.000",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-15:o3",
+     "text": "Rp400.000",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-16",
+   "topic": "Metrik bisnis telko",
+   "difficulty": "easy",
+   "prompt": "Di awal bulan ada 1.000.000 pelanggan, dan 30.000 di antaranya berhenti berlangganan bulan itu. Churn rate bulanannya…",
+   "passage": null,
+   "explanation": "30.000 ÷ 1.000.000 = 3%. Churn yang tinggi menaikkan biaya akuisisi pelanggan.",
+   "options": [
+    {
+     "id": "tel-16:o0",
+     "text": "0,3%",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-16:o1",
+     "text": "3%",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-16:o2",
+     "text": "30%",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-16:o3",
+     "text": "3,3%",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-17",
+   "topic": "Metrik bisnis telko",
+   "difficulty": "easy",
+   "prompt": "Pendapatan perusahaan Rp150 triliun dan EBITDA Rp75 triliun. Margin EBITDA-nya…",
+   "passage": null,
+   "explanation": "75 ÷ 150 = 50%. EBITDA adalah laba sebelum bunga, pajak, depresiasi, dan amortisasi.",
+   "options": [
+    {
+     "id": "tel-17:o0",
+     "text": "25%",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-17:o1",
+     "text": "50%",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-17:o2",
+     "text": "75%",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-17:o3",
+     "text": "200%",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-18",
+   "topic": "Metrik bisnis telko",
+   "difficulty": "medium",
+   "prompt": "Pembangunan jaringan serat optik baru dicatat sebagai…",
+   "passage": null,
+   "explanation": "Aset berumur panjang dicatat sebagai CAPEX lalu disusutkan. Gaji dan listrik bulanan termasuk OPEX.",
+   "options": [
+    {
+     "id": "tel-18:o0",
+     "text": "OPEX (biaya operasional)",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-18:o1",
+     "text": "CAPEX (belanja modal)",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-18:o2",
+     "text": "Pendapatan",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-18:o3",
+     "text": "Utang dagang",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-19",
+   "topic": "Keamanan siber",
+   "difficulty": "easy",
+   "prompt": "Serangan yang membanjiri server dengan lalu lintas dari banyak sumber sehingga layanan tidak dapat diakses disebut…",
+   "passage": null,
+   "explanation": "DDoS (Distributed Denial of Service). Phishing menipu pengguna, SQL injection menyisipkan perintah ke kueri, dan ransomware mengenkripsi data lalu meminta tebusan.",
+   "options": [
+    {
+     "id": "tel-19:o0",
+     "text": "Phishing",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-19:o1",
+     "text": "DDoS",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-19:o2",
+     "text": "SQL injection",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-19:o3",
+     "text": "Ransomware",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-20",
+   "topic": "Keamanan siber",
+   "difficulty": "easy",
+   "prompt": "Anda menerima email \"dari tim IT\" yang meminta reset password lewat tautan ke domain mirip tetapi berbeda. Tindakan terbaik…",
+   "passage": null,
+   "explanation": "Ini ciri phishing. Verifikasi lewat kanal resmi dan laporkan agar rekan lain terlindungi.",
+   "options": [
+    {
+     "id": "tel-20:o0",
+     "text": "Klik tautan dan isi password agar cepat selesai",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-20:o1",
+     "text": "Jangan klik, verifikasi lewat kanal resmi, dan laporkan ke tim keamanan",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-20:o2",
+     "text": "Teruskan ke rekan untuk dicoba",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-20:o3",
+     "text": "Balas email dengan password lama",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-21",
+   "topic": "Data & SQL",
+   "difficulty": "easy",
+   "prompt": "Tabel pelanggan(id, kota). Query untuk menghitung jumlah pelanggan per kota adalah…",
+   "passage": null,
+   "explanation": "GROUP BY membentuk satu kelompok per kota, dan COUNT(*) menghitung baris di tiap kelompok. Fungsi agregat tidak boleh di WHERE; gunakan HAVING.",
+   "options": [
+    {
+     "id": "tel-21:o0",
+     "text": "SELECT kota, COUNT(*) FROM pelanggan GROUP BY kota;",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-21:o1",
+     "text": "SELECT COUNT(kota) FROM pelanggan;",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-21:o2",
+     "text": "SELECT * FROM pelanggan ORDER BY kota;",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-21:o3",
+     "text": "SELECT kota FROM pelanggan WHERE COUNT(*) > 0;",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-22",
+   "topic": "Data & ML",
+   "difficulty": "medium",
+   "prompt": "Model prediksi churn dilatih pada data dengan hanya 3% pelanggan churn. Akurasinya 97%. Mengapa angka ini menyesatkan?",
+   "passage": null,
+   "explanation": "Pada data tidak seimbang, akurasi didominasi kelas mayoritas. Yang penting adalah berapa banyak pelanggan churn yang benar-benar tertangkap.",
+   "options": [
+    {
+     "id": "tel-22:o0",
+     "text": "Akurasi 97% selalu berarti model sangat baik",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-22:o1",
+     "text": "Model yang selalu menebak \"tidak churn\" pun mencapai 97%. Recall, precision, atau PR-AUC untuk kelas churn lebih informatif",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-22:o2",
+     "text": "Karena data harus 50:50",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-22:o3",
+     "text": "Karena akurasi tidak dapat dihitung",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-23",
+   "topic": "Pemrograman",
+   "difficulty": "easy",
+   "prompt": "Hasil len(set([1, 2, 2, 3, 3, 3])) di Python adalah…",
+   "passage": null,
+   "explanation": "set menghapus duplikat sehingga menjadi {1, 2, 3}, dan panjangnya 3.",
+   "options": [
+    {
+     "id": "tel-23:o0",
+     "text": "3",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-23:o1",
+     "text": "4",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-23:o2",
+     "text": "6",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-23:o3",
+     "text": "2",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-24",
+   "topic": "Pemrograman",
+   "difficulty": "easy",
+   "prompt": "Kompleksitas waktu binary search pada array terurut berukuran n adalah…",
+   "passage": null,
+   "explanation": "Setiap langkah membagi dua ruang pencarian.",
+   "options": [
+    {
+     "id": "tel-24:o0",
+     "text": "O(1)",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-24:o1",
+     "text": "O(log n)",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-24:o2",
+     "text": "O(n)",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-24:o3",
+     "text": "O(n log n)",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-25",
+   "topic": "Pemrograman",
+   "difficulty": "easy",
+   "prompt": "Pada REST API, metode HTTP yang lazim dipakai untuk membuat resource baru adalah…",
+   "passage": null,
+   "explanation": "POST membuat resource. GET membaca, PUT/PATCH memperbarui, dan DELETE menghapus.",
+   "options": [
+    {
+     "id": "tel-25:o0",
+     "text": "GET",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-25:o1",
+     "text": "POST",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-25:o2",
+     "text": "DELETE",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-25:o3",
+     "text": "HEAD",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "tel-26",
+   "topic": "Data & ML",
+   "difficulty": "medium",
+   "prompt": "Telkom ingin mengelompokkan pelanggan berdasarkan pola pemakaian tanpa label sebelumnya. Pendekatan yang tepat…",
+   "passage": null,
+   "explanation": "Tanpa label, gunakan unsupervised learning. Segmen hasil clustering dapat dipakai untuk penawaran paket yang tepat sasaran.",
+   "options": [
+    {
+     "id": "tel-26:o0",
+     "text": "Regresi linier",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-26:o1",
+     "text": "Clustering, misalnya k-means",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "tel-26:o2",
+     "text": "Klasifikasi dengan label churn",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "tel-26:o3",
+     "text": "Uji-t dua sampel",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-q1",
+   "topic": "GRE Quant: comparison",
+   "difficulty": "medium",
+   "prompt": "x > 0\nQuantity A: x²\nQuantity B: x",
+   "passage": null,
+   "explanation": "Untuk x = 2, A = 4 > B = 2. Untuk x = 0,5, A = 0,25 < B = 0,5. Hubungannya bergantung pada x.",
+   "options": [
+    {
+     "id": "gre-q1:o0",
+     "text": "Quantity A is greater.",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q1:o1",
+     "text": "Quantity B is greater.",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q1:o2",
+     "text": "The two quantities are equal.",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q1:o3",
+     "text": "The relationship cannot be determined from the information given.",
+     "position": 3,
+     "isCorrect": true
+    }
+   ]
+  },
+  {
+   "id": "gre-q2",
+   "topic": "GRE Quant: comparison",
+   "difficulty": "easy",
+   "prompt": "Quantity A: 3/7\nQuantity B: 0.43",
+   "passage": null,
+   "explanation": "3/7 ≈ 0,4286, lebih kecil dari 0,43.",
+   "options": [
+    {
+     "id": "gre-q2:o0",
+     "text": "Quantity A is greater.",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q2:o1",
+     "text": "Quantity B is greater.",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-q2:o2",
+     "text": "The two quantities are equal.",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q2:o3",
+     "text": "The relationship cannot be determined from the information given.",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-q3",
+   "topic": "GRE Quant: comparison",
+   "difficulty": "easy",
+   "prompt": "Quantity A: the average (arithmetic mean) of 18, 22, and 26\nQuantity B: 22",
+   "passage": null,
+   "explanation": "(18 + 22 + 26) ÷ 3 = 66 ÷ 3 = 22. Untuk deret aritmetika, rata-rata sama dengan suku tengah.",
+   "options": [
+    {
+     "id": "gre-q3:o0",
+     "text": "Quantity A is greater.",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q3:o1",
+     "text": "Quantity B is greater.",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q3:o2",
+     "text": "The two quantities are equal.",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-q3:o3",
+     "text": "The relationship cannot be determined from the information given.",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-q4",
+   "topic": "GRE Quant: comparison",
+   "difficulty": "medium",
+   "prompt": "n is an integer and n² = 49.\nQuantity A: n\nQuantity B: 7",
+   "passage": null,
+   "explanation": "n bisa 7 atau −7. Jebakan klasik: jangan lupa akar negatif.",
+   "options": [
+    {
+     "id": "gre-q4:o0",
+     "text": "Quantity A is greater.",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q4:o1",
+     "text": "Quantity B is greater.",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q4:o2",
+     "text": "The two quantities are equal.",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q4:o3",
+     "text": "The relationship cannot be determined from the information given.",
+     "position": 3,
+     "isCorrect": true
+    }
+   ]
+  },
+  {
+   "id": "gre-q5",
+   "topic": "GRE Quant: comparison",
+   "difficulty": "easy",
+   "prompt": "Quantity A: (−1)^101\nQuantity B: (−1)^100",
+   "passage": null,
+   "explanation": "Pangkat ganjil dari −1 adalah −1, sedangkan pangkat genap adalah 1.",
+   "options": [
+    {
+     "id": "gre-q5:o0",
+     "text": "Quantity A is greater.",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q5:o1",
+     "text": "Quantity B is greater.",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-q5:o2",
+     "text": "The two quantities are equal.",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q5:o3",
+     "text": "The relationship cannot be determined from the information given.",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-q6",
+   "topic": "GRE Quant: algebra",
+   "difficulty": "easy",
+   "prompt": "If 3x + 2 = 17, what is the value of 6x − 1?",
+   "passage": null,
+   "explanation": "x = 5, jadi 6(5) − 1 = 29. Cara cepat: 3x = 15, maka 6x = 30.",
+   "options": [
+    {
+     "id": "gre-q6:o0",
+     "text": "27",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q6:o1",
+     "text": "29",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-q6:o2",
+     "text": "31",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q6:o3",
+     "text": "33",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-q7",
+   "topic": "GRE Quant: percent",
+   "difficulty": "medium",
+   "prompt": "The price of an item increased by 20% and then by another 25%. The total increase is what percent of the original price?",
+   "passage": null,
+   "explanation": "1,20 × 1,25 = 1,50, jadi kenaikan totalnya 50%. Persentase berurutan dikalikan, bukan dijumlahkan.",
+   "options": [
+    {
+     "id": "gre-q7:o0",
+     "text": "45%",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q7:o1",
+     "text": "47.5%",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q7:o2",
+     "text": "50%",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-q7:o3",
+     "text": "55%",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-q8",
+   "topic": "GRE Quant: geometry",
+   "difficulty": "hard",
+   "prompt": "A right triangle has legs of length 6 and 8. What is the length of the altitude drawn to the hypotenuse?",
+   "passage": null,
+   "explanation": "Hipotenusa 10 dan luas ½ × 6 × 8 = 24. Luas juga ½ × 10 × h, sehingga h = 4,8.",
+   "options": [
+    {
+     "id": "gre-q8:o0",
+     "text": "4.2",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q8:o1",
+     "text": "4.8",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-q8:o2",
+     "text": "5",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q8:o3",
+     "text": "6",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-q9",
+   "topic": "GRE Quant: probability",
+   "difficulty": "medium",
+   "prompt": "Two fair six-sided dice are rolled. What is the probability that the sum is 7?",
+   "passage": null,
+   "explanation": "Pasangan (1,6), (2,5), (3,4), (4,3), (5,2), (6,1) ada 6 dari 36 hasil, yaitu 1/6.",
+   "options": [
+    {
+     "id": "gre-q9:o0",
+     "text": "1/12",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q9:o1",
+     "text": "1/9",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q9:o2",
+     "text": "1/6",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-q9:o3",
+     "text": "7/36",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-q10",
+   "topic": "GRE Quant: counting",
+   "difficulty": "medium",
+   "prompt": "How many different 3-person committees can be chosen from 7 people?",
+   "passage": null,
+   "explanation": "C(7,3) = 7 × 6 × 5 ÷ 3! = 35. Urutan tidak penting, jadi bukan 210 (permutasi).",
+   "options": [
+    {
+     "id": "gre-q10:o0",
+     "text": "21",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q10:o1",
+     "text": "35",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-q10:o2",
+     "text": "42",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q10:o3",
+     "text": "210",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-q11",
+   "topic": "GRE Quant: data analysis",
+   "difficulty": "medium",
+   "prompt": "If 5 is added to every value in a data set, the standard deviation…",
+   "passage": null,
+   "explanation": "Menambah konstanta menggeser semua nilai tanpa mengubah sebarannya. Mengalikan dengan konstanta k akan mengalikan SD dengan |k|.",
+   "options": [
+    {
+     "id": "gre-q11:o0",
+     "text": "increases by 5",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q11:o1",
+     "text": "decreases by 5",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q11:o2",
+     "text": "stays the same",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-q11:o3",
+     "text": "is multiplied by 5",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-q12",
+   "topic": "GRE Quant: percent",
+   "difficulty": "medium",
+   "prompt": "$1,000 is invested at 10% interest compounded annually. What is its value after 3 years?",
+   "passage": null,
+   "explanation": "1.000 × 1,1³ = 1.000 × 1,331 = $1,331.",
+   "options": [
+    {
+     "id": "gre-q12:o0",
+     "text": "$1,300",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q12:o1",
+     "text": "$1,310",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q12:o2",
+     "text": "$1,331",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-q12:o3",
+     "text": "$1,400",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-q13",
+   "topic": "GRE Quant: data analysis",
+   "difficulty": "easy",
+   "prompt": "What is the median of 3, 9, 4, 7, 12, 5?",
+   "passage": null,
+   "explanation": "Urutkan: 3, 4, 5, 7, 9, 12. Untuk jumlah data genap, median = (5 + 7) ÷ 2 = 6.",
+   "options": [
+    {
+     "id": "gre-q13:o0",
+     "text": "5",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q13:o1",
+     "text": "6",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-q13:o2",
+     "text": "6.5",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q13:o3",
+     "text": "7",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-q14",
+   "topic": "GRE Quant: geometry",
+   "difficulty": "easy",
+   "prompt": "If the radius of a circle is doubled, its area is multiplied by…",
+   "passage": null,
+   "explanation": "Luas sebanding dengan r², sehingga (2r)² = 4r².",
+   "options": [
+    {
+     "id": "gre-q14:o0",
+     "text": "2",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q14:o1",
+     "text": "3",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q14:o2",
+     "text": "4",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-q14:o3",
+     "text": "π",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-q15",
+   "topic": "GRE Quant: word problem",
+   "difficulty": "easy",
+   "prompt": "Of 250 students, 40% are seniors, and 30% of the seniors have part-time jobs. How many seniors have part-time jobs?",
+   "passage": null,
+   "explanation": "Senior: 0,4 × 250 = 100. Yang bekerja: 0,3 × 100 = 30.",
+   "options": [
+    {
+     "id": "gre-q15:o0",
+     "text": "25",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q15:o1",
+     "text": "30",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-q15:o2",
+     "text": "75",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-q15:o3",
+     "text": "100",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-v1",
+   "topic": "GRE Verbal: text completion",
+   "difficulty": "easy",
+   "prompt": "Although the scientist's early papers were largely ignored, her later work proved so ______ that it reshaped the entire field.",
+   "passage": null,
+   "explanation": "\"Although … ignored\" berkontras dengan \"reshaped the entire field\". Kata yang dibutuhkan bermakna berpengaruh besar.",
+   "options": [
+    {
+     "id": "gre-v1:o0",
+     "text": "derivative",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v1:o1",
+     "text": "influential",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-v1:o2",
+     "text": "obscure",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v1:o3",
+     "text": "tentative",
+     "position": 3,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v1:o4",
+     "text": "redundant",
+     "position": 4,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-v2",
+   "topic": "GRE Verbal: text completion",
+   "difficulty": "medium",
+   "prompt": "The senator's speech was so ______ that even her supporters struggled to identify a single concrete proposal.",
+   "passage": null,
+   "explanation": "Tidak ada usulan konkret, artinya pidatonya samar (vague). Incisive dan rigorous justru berarti tajam dan cermat.",
+   "options": [
+    {
+     "id": "gre-v2:o0",
+     "text": "incisive",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v2:o1",
+     "text": "vague",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-v2:o2",
+     "text": "succinct",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v2:o3",
+     "text": "rigorous",
+     "position": 3,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v2:o4",
+     "text": "candid",
+     "position": 4,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-v3",
+   "topic": "GRE Verbal: text completion",
+   "difficulty": "hard",
+   "prompt": "Far from being ______, the committee's report was full of blunt criticism.",
+   "passage": null,
+   "explanation": "\"Far from being X\" berarti kebalikan dari kritik tajam. Anodyne berarti hambar atau tidak menyinggung. Scathing justru bermakna sama dengan \"blunt criticism\".",
+   "options": [
+    {
+     "id": "gre-v3:o0",
+     "text": "anodyne",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-v3:o1",
+     "text": "scathing",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v3:o2",
+     "text": "lengthy",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v3:o3",
+     "text": "contentious",
+     "position": 3,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v3:o4",
+     "text": "precise",
+     "position": 4,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-v4",
+   "topic": "GRE Verbal: text completion",
+   "difficulty": "medium",
+   "prompt": "Her reputation for ______ meant that colleagues trusted her estimates without checking them.",
+   "passage": null,
+   "explanation": "Orang dipercaya tanpa dicek karena teliti (meticulous). Profligacy berarti boros, capriciousness berarti plin-plan, dan indolence berarti malas.",
+   "options": [
+    {
+     "id": "gre-v4:o0",
+     "text": "meticulousness",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-v4:o1",
+     "text": "profligacy",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v4:o2",
+     "text": "capriciousness",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v4:o3",
+     "text": "indolence",
+     "position": 3,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v4:o4",
+     "text": "bombast",
+     "position": 4,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-v5",
+   "topic": "GRE Verbal: text completion",
+   "difficulty": "easy",
+   "prompt": "The new policy was intended to ______ the housing shortage, but critics argued it would only make the problem worse.",
+   "passage": null,
+   "explanation": "\"But … make the problem worse\" berkontras dengan tujuannya, yaitu meringankan (alleviate). Exacerbate justru berarti memperparah.",
+   "options": [
+    {
+     "id": "gre-v5:o0",
+     "text": "exacerbate",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v5:o1",
+     "text": "alleviate",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-v5:o2",
+     "text": "document",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v5:o3",
+     "text": "ignore",
+     "position": 3,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v5:o4",
+     "text": "celebrate",
+     "position": 4,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-v6",
+   "topic": "GRE Verbal: vocabulary",
+   "difficulty": "easy",
+   "prompt": "\"Laconic\" most nearly means…",
+   "passage": null,
+   "explanation": "Laconic berarti singkat atau hemat kata.",
+   "options": [
+    {
+     "id": "gre-v6:o0",
+     "text": "talkative",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v6:o1",
+     "text": "using very few words",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-v6:o2",
+     "text": "cheerful",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v6:o3",
+     "text": "hostile",
+     "position": 3,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v6:o4",
+     "text": "careless",
+     "position": 4,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-v7",
+   "topic": "GRE Verbal: vocabulary",
+   "difficulty": "easy",
+   "prompt": "\"Ephemeral\" most nearly means…",
+   "passage": null,
+   "explanation": "Ephemeral berarti sesaat atau tidak bertahan lama.",
+   "options": [
+    {
+     "id": "gre-v7:o0",
+     "text": "permanent",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v7:o1",
+     "text": "short-lived",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-v7:o2",
+     "text": "enormous",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v7:o3",
+     "text": "ancient",
+     "position": 3,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v7:o4",
+     "text": "transparent",
+     "position": 4,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-v8",
+   "topic": "GRE Verbal: reading",
+   "difficulty": "medium",
+   "prompt": "The primary purpose of the passage is to…",
+   "passage": "For decades, economists assumed that people who save too little simply lack information about interest rates and retirement needs. Yet programs that provided such information often produced only small changes in behavior. A different approach, automatically enrolling employees in retirement plans while allowing them to opt out, produced much larger increases in participation. The contrast suggests that the main obstacle was not ignorance but inertia: many people intended to save but never took the first step. Critics note, however, that automatic enrollment can lock savers into default contribution rates that are too low, so higher participation does not necessarily mean adequate savings.",
+   "explanation": "Paragraf membandingkan pemberian informasi dengan pendaftaran otomatis, lalu kalimat terakhir memberi catatan batasan.",
+   "options": [
+    {
+     "id": "gre-v8:o0",
+     "text": "argue that retirement savings are unnecessary",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v8:o1",
+     "text": "contrast two approaches to increasing saving and qualify the success of one of them",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-v8:o2",
+     "text": "explain how interest rates are calculated",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v8:o3",
+     "text": "criticize employers for offering retirement plans",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-v9",
+   "topic": "GRE Verbal: reading",
+   "difficulty": "medium",
+   "prompt": "The author mentions the critics in the last sentence primarily in order to…",
+   "passage": "For decades, economists assumed that people who save too little simply lack information about interest rates and retirement needs. Yet programs that provided such information often produced only small changes in behavior. A different approach, automatically enrolling employees in retirement plans while allowing them to opt out, produced much larger increases in participation. The contrast suggests that the main obstacle was not ignorance but inertia: many people intended to save but never took the first step. Critics note, however, that automatic enrollment can lock savers into default contribution rates that are too low, so higher participation does not necessarily mean adequate savings.",
+   "explanation": "\"However\" menandai batasan: partisipasi naik, tetapi tingkat iuran default bisa terlalu rendah.",
+   "options": [
+    {
+     "id": "gre-v9:o0",
+     "text": "reject automatic enrollment entirely",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v9:o1",
+     "text": "point out a limitation of automatic enrollment",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-v9:o2",
+     "text": "support the idea that ignorance causes low saving",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v9:o3",
+     "text": "show that information programs worked best",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "gre-v10",
+   "topic": "GRE Verbal: reading",
+   "difficulty": "hard",
+   "prompt": "Which of the following can be inferred from the passage?",
+   "passage": "For decades, economists assumed that people who save too little simply lack information about interest rates and retirement needs. Yet programs that provided such information often produced only small changes in behavior. A different approach, automatically enrolling employees in retirement plans while allowing them to opt out, produced much larger increases in participation. The contrast suggests that the main obstacle was not ignorance but inertia: many people intended to save but never took the first step. Critics note, however, that automatic enrollment can lock savers into default contribution rates that are too low, so higher participation does not necessarily mean adequate savings.",
+   "explanation": "Teks menyebut program informasi \"produced only small changes\". Opsi A bertentangan dengan \"intended to save\", dan opsi C bertentangan dengan kritik di akhir.",
+   "options": [
+    {
+     "id": "gre-v10:o0",
+     "text": "Most people who do not save have no intention of saving.",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v10:o1",
+     "text": "Providing information alone did not substantially change many people's saving behavior.",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "gre-v10:o2",
+     "text": "Automatic enrollment guarantees adequate retirement income.",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "gre-v10:o3",
+     "text": "Economists no longer study retirement saving.",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-m1",
+   "topic": "SAT Math: linear equations",
+   "difficulty": "easy",
+   "prompt": "If 2x + 5 = 19, what is the value of x?",
+   "passage": null,
+   "explanation": "2x = 14, sehingga x = 7.",
+   "options": [
+    {
+     "id": "sat-m1:o0",
+     "text": "5",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m1:o1",
+     "text": "7",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-m1:o2",
+     "text": "9",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m1:o3",
+     "text": "12",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-m2",
+   "topic": "SAT Math: systems",
+   "difficulty": "easy",
+   "prompt": "If x + y = 10 and x − y = 4, what is the value of xy?",
+   "passage": null,
+   "explanation": "Jumlahkan kedua persamaan: 2x = 14, jadi x = 7 dan y = 3. Maka xy = 21.",
+   "options": [
+    {
+     "id": "sat-m2:o0",
+     "text": "21",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-m2:o1",
+     "text": "24",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m2:o2",
+     "text": "28",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m2:o3",
+     "text": "40",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-m3",
+   "topic": "SAT Math: functions",
+   "difficulty": "easy",
+   "prompt": "If f(x) = 3x² − 2x + 1, what is f(−1)?",
+   "passage": null,
+   "explanation": "3(1) − 2(−1) + 1 = 3 + 2 + 1 = 6.",
+   "options": [
+    {
+     "id": "sat-m3:o0",
+     "text": "0",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m3:o1",
+     "text": "2",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m3:o2",
+     "text": "4",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m3:o3",
+     "text": "6",
+     "position": 3,
+     "isCorrect": true
+    }
+   ]
+  },
+  {
+   "id": "sat-m4",
+   "topic": "SAT Math: linear functions",
+   "difficulty": "easy",
+   "prompt": "What is the slope of the line passing through (2, 3) and (6, 11)?",
+   "passage": null,
+   "explanation": "(11 − 3) ÷ (6 − 2) = 8 ÷ 4 = 2.",
+   "options": [
+    {
+     "id": "sat-m4:o0",
+     "text": "1/2",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m4:o1",
+     "text": "2",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-m4:o2",
+     "text": "4",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m4:o3",
+     "text": "8",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-m5",
+   "topic": "SAT Math: quadratics",
+   "difficulty": "easy",
+   "prompt": "What is the sum of the solutions of x² − 5x + 6 = 0?",
+   "passage": null,
+   "explanation": "Faktorkan (x − 2)(x − 3) = 0, sehingga solusinya 2 dan 3 dan jumlahnya 5. Cek: −b/a = 5.",
+   "options": [
+    {
+     "id": "sat-m5:o0",
+     "text": "−5",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m5:o1",
+     "text": "1",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m5:o2",
+     "text": "5",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-m5:o3",
+     "text": "6",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-m6",
+   "topic": "SAT Math: percent",
+   "difficulty": "easy",
+   "prompt": "A shirt costs $40 after a 20% discount. What was the original price?",
+   "passage": null,
+   "explanation": "0,8P = 40, sehingga P = 50. Kesalahan umum: 40 × 1,2 = 48.",
+   "options": [
+    {
+     "id": "sat-m6:o0",
+     "text": "$48",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m6:o1",
+     "text": "$50",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-m6:o2",
+     "text": "$52",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m6:o3",
+     "text": "$60",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-m7",
+   "topic": "SAT Math: circles",
+   "difficulty": "medium",
+   "prompt": "The equation of a circle is (x − 3)² + (y + 2)² = 16. What are its center and radius?",
+   "passage": null,
+   "explanation": "Bentuk (x − h)² + (y − k)² = r² memberi pusat (3, −2) dan r = √16 = 4.",
+   "options": [
+    {
+     "id": "sat-m7:o0",
+     "text": "(3, −2), radius 4",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-m7:o1",
+     "text": "(−3, 2), radius 4",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m7:o2",
+     "text": "(3, −2), radius 16",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m7:o3",
+     "text": "(−3, 2), radius 16",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-m8",
+   "topic": "SAT Math: exponential",
+   "difficulty": "medium",
+   "prompt": "A population of 1,000 doubles every 5 years. What is the population after 15 years?",
+   "passage": null,
+   "explanation": "15 tahun = 3 kali penggandaan, jadi 1.000 × 2³ = 8.000.",
+   "options": [
+    {
+     "id": "sat-m8:o0",
+     "text": "3,000",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m8:o1",
+     "text": "4,000",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m8:o2",
+     "text": "6,000",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m8:o3",
+     "text": "8,000",
+     "position": 3,
+     "isCorrect": true
+    }
+   ]
+  },
+  {
+   "id": "sat-m9",
+   "topic": "SAT Math: linear functions",
+   "difficulty": "easy",
+   "prompt": "Which point lies on the line y = 2x + 3?",
+   "passage": null,
+   "explanation": "Untuk x = −1: y = −2 + 3 = 1. Titik lainnya tidak memenuhi persamaan.",
+   "options": [
+    {
+     "id": "sat-m9:o0",
+     "text": "(1, 4)",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m9:o1",
+     "text": "(−1, 1)",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-m9:o2",
+     "text": "(0, 2)",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m9:o3",
+     "text": "(2, 6)",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-m10",
+   "topic": "SAT Math: statistics",
+   "difficulty": "easy",
+   "prompt": "The mean of 5 numbers is 12. If 18 is added to the set, what is the new mean?",
+   "passage": null,
+   "explanation": "Jumlah awal 60, ditambah 18 menjadi 78. Dibagi 6 hasilnya 13.",
+   "options": [
+    {
+     "id": "sat-m10:o0",
+     "text": "12",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m10:o1",
+     "text": "13",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-m10:o2",
+     "text": "14",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m10:o3",
+     "text": "15",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-m11",
+   "topic": "SAT Math: inequalities",
+   "difficulty": "medium",
+   "prompt": "Which describes all solutions of 3 − 2x > 7?",
+   "passage": null,
+   "explanation": "−2x > 4. Saat membagi dengan bilangan negatif, tanda dibalik: x < −2.",
+   "options": [
+    {
+     "id": "sat-m11:o0",
+     "text": "x > −2",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m11:o1",
+     "text": "x < −2",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-m11:o2",
+     "text": "x > 2",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m11:o3",
+     "text": "x < 2",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-m12",
+   "topic": "SAT Math: ratios",
+   "difficulty": "easy",
+   "prompt": "On a map, 1 cm represents 5 km. Two towns are 7.5 cm apart on the map. How far apart are they?",
+   "passage": null,
+   "explanation": "7,5 × 5 = 37,5 km.",
+   "options": [
+    {
+     "id": "sat-m12:o0",
+     "text": "12.5 km",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m12:o1",
+     "text": "35 km",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m12:o2",
+     "text": "37.5 km",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-m12:o3",
+     "text": "75 km",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-m13",
+   "topic": "SAT Math: geometry",
+   "difficulty": "easy",
+   "prompt": "The angles of a triangle are in the ratio 2 : 3 : 4. What is the largest angle?",
+   "passage": null,
+   "explanation": "9 bagian = 180°, jadi 1 bagian = 20°. Sudut terbesar 4 × 20° = 80°.",
+   "options": [
+    {
+     "id": "sat-m13:o0",
+     "text": "60°",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m13:o1",
+     "text": "72°",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m13:o2",
+     "text": "80°",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-m13:o3",
+     "text": "90°",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-m14",
+   "topic": "SAT Math: linear functions",
+   "difficulty": "medium",
+   "prompt": "A linear function f satisfies f(0) = 4 and f(2) = 10. What is f(5)?",
+   "passage": null,
+   "explanation": "Kemiringan (10 − 4) ÷ 2 = 3, jadi f(x) = 3x + 4 dan f(5) = 19.",
+   "options": [
+    {
+     "id": "sat-m14:o0",
+     "text": "15",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m14:o1",
+     "text": "17",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-m14:o2",
+     "text": "19",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-m14:o3",
+     "text": "20",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-w1",
+   "topic": "SAT R&W: boundaries",
+   "difficulty": "easy",
+   "prompt": "The museum's new wing opened in ______ a month, it had welcomed more than 50,000 visitors.\nWhich choice completes the text so that it conforms to the conventions of Standard English?",
+   "passage": null,
+   "explanation": "Dua klausa independen digabung dengan titik koma. Koma saja membuat comma splice.",
+   "options": [
+    {
+     "id": "sat-w1:o0",
+     "text": "March, within",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w1:o1",
+     "text": "March; within",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-w1:o2",
+     "text": "March within",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w1:o3",
+     "text": "March, and, within",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-w2",
+   "topic": "SAT R&W: transitions",
+   "difficulty": "easy",
+   "prompt": "Solar panel prices fell sharply over the decade. ______ many households that once found the technology unaffordable began installing it.\nWhich choice completes the text with the most logical transition?",
+   "passage": null,
+   "explanation": "Harga turun menyebabkan lebih banyak rumah tangga memasang panel, jadi hubungannya sebab-akibat.",
+   "options": [
+    {
+     "id": "sat-w2:o0",
+     "text": "However,",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w2:o1",
+     "text": "As a result,",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-w2:o2",
+     "text": "For instance,",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w2:o3",
+     "text": "Nevertheless,",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-w3",
+   "topic": "SAT R&W: agreement",
+   "difficulty": "easy",
+   "prompt": "The collection of rare manuscripts ______ stored in a climate-controlled vault.",
+   "passage": null,
+   "explanation": "Subjeknya \"collection\" (tunggal). \"Of rare manuscripts\" hanya frasa keterangan.",
+   "options": [
+    {
+     "id": "sat-w3:o0",
+     "text": "are",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w3:o1",
+     "text": "is",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-w3:o2",
+     "text": "were",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w3:o3",
+     "text": "have been",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-w4",
+   "topic": "SAT R&W: words in context",
+   "difficulty": "medium",
+   "prompt": "The researcher's findings were initially met with skepticism, but subsequent experiments ______ her conclusions.\nWhich choice completes the text with the most logical and precise word?",
+   "passage": null,
+   "explanation": "\"But\" berkontras dengan skeptisisme, jadi percobaan lanjutan menguatkan (corroborated) kesimpulannya.",
+   "options": [
+    {
+     "id": "sat-w4:o0",
+     "text": "undermined",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w4:o1",
+     "text": "corroborated",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-w4:o2",
+     "text": "concealed",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w4:o3",
+     "text": "predicted",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-w5",
+   "topic": "SAT R&W: modifiers",
+   "difficulty": "medium",
+   "prompt": "Walking through the park on Sunday, ______\nWhich choice completes the sentence correctly?",
+   "passage": null,
+   "explanation": "Frasa pembuka \"Walking…\" harus diikuti pelakunya, yaitu the visitors. Opsi lain membuat dangling modifier.",
+   "options": [
+    {
+     "id": "sat-w5:o0",
+     "text": "the new sculptures caught the visitors' attention.",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w5:o1",
+     "text": "the visitors noticed the new sculptures.",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-w5:o2",
+     "text": "the park's new sculptures were noticed.",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w5:o3",
+     "text": "there were new sculptures everywhere.",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-w6",
+   "topic": "SAT R&W: possessives",
+   "difficulty": "easy",
+   "prompt": "Both ______ profits rose last year.",
+   "passage": null,
+   "explanation": "Kepemilikan jamak untuk kata yang berakhiran -s: companies'.",
+   "options": [
+    {
+     "id": "sat-w6:o0",
+     "text": "company's",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w6:o1",
+     "text": "companies",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w6:o2",
+     "text": "companies'",
+     "position": 2,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-w6:o3",
+     "text": "companys'",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-w7",
+   "topic": "SAT R&W: central idea",
+   "difficulty": "easy",
+   "prompt": "Which choice best states the main idea of the text?",
+   "passage": "In a recent study, researchers placed identical artificial flowers in two gardens. In one garden the flowers were scented; in the other they were not. Bumblebees visited the scented flowers about twice as often, even though both sets offered the same amount of sugar water. The researchers concluded that scent, not only reward, influences which flowers bees choose.",
+   "explanation": "Imbalan dibuat sama, dan hanya aroma yang berbeda. Kesimpulan peneliti ada di kalimat terakhir.",
+   "options": [
+    {
+     "id": "sat-w7:o0",
+     "text": "Bees prefer gardens with more sugar water.",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w7:o1",
+     "text": "Scent influences bees' choice of flowers independent of the reward offered.",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-w7:o2",
+     "text": "Artificial flowers are harmful to bees.",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w7:o3",
+     "text": "Bees cannot distinguish scented from unscented flowers.",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-w8",
+   "topic": "SAT R&W: evidence",
+   "difficulty": "hard",
+   "prompt": "Which finding, if true, would most directly weaken the researchers' conclusion?",
+   "passage": "In a recent study, researchers placed identical artificial flowers in two gardens. In one garden the flowers were scented; in the other they were not. Bumblebees visited the scented flowers about twice as often, even though both sets offered the same amount of sugar water. The researchers concluded that scent, not only reward, influences which flowers bees choose.",
+   "explanation": "Jika kebun beraroma memang punya lebih banyak lebah di sekitarnya, kunjungan lebih banyak bisa disebabkan populasi, bukan aroma. Ini variabel pengganggu (confound).",
+   "options": [
+    {
+     "id": "sat-w8:o0",
+     "text": "The scented garden had far more bumblebee nests nearby than the unscented garden.",
+     "position": 0,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-w8:o1",
+     "text": "The sugar water in both gardens was refilled daily.",
+     "position": 1,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w8:o2",
+     "text": "Bumblebees also visit real flowers.",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w8:o3",
+     "text": "The study lasted three weeks.",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-w9",
+   "topic": "SAT R&W: quantitative evidence",
+   "difficulty": "medium",
+   "prompt": "Recycling rates: City A was 30% in 2019 and 45% in 2023. City B was 40% in 2019 and 42% in 2023. Which choice most effectively uses the data to support the claim that City A improved more?",
+   "passage": null,
+   "explanation": "Klaimnya tentang besar kenaikan, jadi bandingkan perubahan kedua kota: +15 poin dibanding +2 poin.",
+   "options": [
+    {
+     "id": "sat-w9:o0",
+     "text": "City B had a higher rate than City A in 2019.",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w9:o1",
+     "text": "City A's rate rose by 15 percentage points, while City B's rose by 2.",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-w9:o2",
+     "text": "Both cities recycled less than half of their waste in 2023.",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w9:o3",
+     "text": "City B's 2023 rate was 42%.",
+     "position": 3,
+     "isCorrect": false
+    }
+   ]
+  },
+  {
+   "id": "sat-w10",
+   "topic": "SAT R&W: concision",
+   "difficulty": "medium",
+   "prompt": "Which choice is the most concise way to express the idea without losing meaning?",
+   "passage": null,
+   "explanation": "Opsi B singkat dan tepat. Opsi lain berulang (\"currently, at present\") atau bertele-tele (\"made the decision to\").",
+   "options": [
+    {
+     "id": "sat-w10:o0",
+     "text": "At this point in time, the committee has made the decision to postpone the vote.",
+     "position": 0,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w10:o1",
+     "text": "The committee has now decided to postpone the vote.",
+     "position": 1,
+     "isCorrect": true
+    },
+    {
+     "id": "sat-w10:o2",
+     "text": "Currently, at present, the committee decided postponing the vote.",
+     "position": 2,
+     "isCorrect": false
+    },
+    {
+     "id": "sat-w10:o3",
+     "text": "The committee, at this point, has decided on making a postponement of the vote.",
      "position": 3,
      "isCorrect": false
     }
@@ -14161,6 +19935,116 @@
    "publisher": "ielts.idp.com",
    "groupName": "IELTS",
    "verifiedOn": "2026-12-21",
+   "applicableYear": null,
+   "status": "fakta",
+   "notes": "resmi"
+  },
+  {
+   "id": "lpsPcp",
+   "title": "LPS Karier: Program Pendidikan Calon Pegawai (PCP)",
+   "url": "https://lps.go.id/karier/pcp",
+   "publisher": "lps.go.id",
+   "groupName": "Lembaga Penjamin Simpanan",
+   "verifiedOn": "2026-12-24",
+   "applicableYear": null,
+   "status": "fakta",
+   "notes": "resmi"
+  },
+  {
+   "id": "kompasLps25",
+   "title": "Kompas TV: LPS buka lowongan PCP 2025 untuk S1 dan S2",
+   "url": "https://www.kompas.tv/ekonomi/604712/lps-buka-lowongan-kerja-pcp-2025-untuk-lulusan-s1-dan-s2-simak-syaratnya",
+   "publisher": "kompas.tv",
+   "groupName": "Lembaga Penjamin Simpanan",
+   "verifiedOn": "2026-12-24",
+   "applicableYear": null,
+   "status": "historis",
+   "notes": "media"
+  },
+  {
+   "id": "disnakerjaLps25",
+   "title": "Disnakerja: Rekrutmen PCP LPS 2025",
+   "url": "https://www.disnakerja.com/rekrutmen-pendidikan-calon-pegawai-pcp-lps-tahun-2025/",
+   "publisher": "disnakerja.com",
+   "groupName": "Lembaga Penjamin Simpanan",
+   "verifiedOn": "2026-12-24",
+   "applicableYear": null,
+   "status": "verifikasi",
+   "notes": "pihak-ketiga"
+  },
+  {
+   "id": "telkom250",
+   "title": "Telkom: 250 posisi di 11 bidang (Rekrutmen Bersama BUMN 2022, GPTP batch 15)",
+   "url": "https://telkom.co.id/sites/wholesale/en_US/news/accelerating-digitization,-telkom-opens-250-positions-in-11-job-fields-1643",
+   "publisher": "telkom.co.id",
+   "groupName": "Telkom Indonesia",
+   "verifiedOn": "2026-12-24",
+   "applicableYear": null,
+   "status": "fakta",
+   "notes": "resmi"
+  },
+  {
+   "id": "detikTelkom21",
+   "title": "detikInet: Rekrutmen Telkom 2021 untuk talenta digital (tahapan tes online)",
+   "url": "https://inet.detik.com/cyberlife/d-5732522/kamu-talenta-digital-potensial-gabung-ke-telkom",
+   "publisher": "inet.detik.com",
+   "groupName": "Telkom Indonesia",
+   "verifiedOn": "2026-12-24",
+   "applicableYear": null,
+   "status": "historis",
+   "notes": "media"
+  },
+  {
+   "id": "itsTelkom",
+   "title": "ITS News: Telkom Indonesia paparkan jalur rekrutmennya",
+   "url": "https://www.its.ac.id/news/sapa-its-telkom-indonesia-paparkan-jalur-rekrutmennya/",
+   "publisher": "its.ac.id",
+   "groupName": "Telkom Indonesia",
+   "verifiedOn": "2026-12-24",
+   "applicableYear": null,
+   "status": "historis",
+   "notes": "media"
+  },
+  {
+   "id": "greGlance",
+   "title": "ETS: GRE General Test at a glance (struktur & durasi)",
+   "url": "https://www.ets.org/content/dam/ets-org/pdfs/gre/gre-general-test-at-a-glance.pdf",
+   "publisher": "ets.org",
+   "groupName": "Tes standar (GRE & SAT)",
+   "verifiedOn": "2026-12-24",
+   "applicableYear": null,
+   "status": "fakta",
+   "notes": "resmi"
+  },
+  {
+   "id": "greScores",
+   "title": "ETS: skor GRE General Test",
+   "url": "https://www.ets.org/gre/test-takers/general-test/scores/get-scores.html",
+   "publisher": "ets.org",
+   "groupName": "Tes standar (GRE & SAT)",
+   "verifiedOn": "2026-12-24",
+   "applicableYear": null,
+   "status": "fakta",
+   "notes": "resmi"
+  },
+  {
+   "id": "satFormat",
+   "title": "College Board: format, konten, dan skor SAT digital",
+   "url": "https://international.collegeboard.org/toolkit/sat-policy/understanding-sat/format-digital-content-scoring",
+   "publisher": "international.collegeboard.org",
+   "groupName": "Tes standar (GRE & SAT)",
+   "verifiedOn": "2026-12-24",
+   "applicableYear": null,
+   "status": "fakta",
+   "notes": "resmi"
+  },
+  {
+   "id": "satScores",
+   "title": "College Board: cara skor SAT dihitung",
+   "url": "https://satsuite.collegeboard.org/sat/scores/understanding-scores/how-scores-are-calculated",
+   "publisher": "satsuite.collegeboard.org",
+   "groupName": "Tes standar (GRE & SAT)",
+   "verifiedOn": "2026-12-24",
    "applicableYear": null,
    "status": "fakta",
    "notes": "resmi"

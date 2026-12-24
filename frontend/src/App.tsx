@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import {
   Award, BadgeCheck, BookA, BookOpen, Briefcase, CalendarCheck, CalendarDays, ChartColumn, ChevronDown, ClipboardCheck, Cloud, CloudOff,
-  CodeXml, DatabaseBackup, Download, FileCheck, Gauge, GraduationCap, Landmark, Languages, Layers, LayoutDashboard, Library,
-  Map as MapIcon, Menu, MessagesSquare, Moon, NotebookPen, PanelLeftClose, RefreshCw, Scale, School, Search as SearchIcon,
+  CodeXml, Compass, DatabaseBackup, Download, FileCheck, Gauge, GraduationCap, Landmark, Languages, Layers, LayoutDashboard, Library,
+  Map as MapIcon, Menu, MessagesSquare, Moon, NotebookPen, PanelLeftClose, PiggyBank, RadioTower, RefreshCw, Scale, School, Search as SearchIcon,
   Send, ShieldCheck, Sigma, Sun, SunMedium, Target, Timer, TrendingUp, User, X, type LucideIcon,
 } from 'lucide-react'
 import { ToastHost, NotesBox } from './components/ui'
@@ -18,26 +18,37 @@ import { applyUpdate, installApp, usePwa } from './pwa'
 const page = (f: () => Promise<{ default: ComponentType }>) => lazy(f)
 const settings = () => import('./pages/Settings')
 const settingsPage = (k: 'ProfilePage' | 'GoalsPage' | 'SourcesPage' | 'BackupPage') => lazy(() => settings().then((m) => ({ default: m[k] })))
+const programPage = (k: 'LPSPage' | 'TelkomPage') => lazy(() => import('./pages/ProgramPages').then((m) => ({ default: m[k] })))
+const s2Page = () => page(() => import('./pages/S2'))
 
-type NavItem = { path: string; label: string; icon: LucideIcon; el: ComponentType; pathway?: PathwayId; alias?: string[] }
+/** hidden items are routes without their own sidebar entry; the sidebar highlights their parent instead. */
+type NavItem = { path: string; label: string; icon: LucideIcon; el: ComponentType; pathways?: PathwayId[]; alias?: string[]; hidden?: boolean; parent?: string }
 type NavGroup = { id: string; label: string; items: NavItem[] }
 
 const NAV: NavGroup[] = [
   { id: 'workspace', label: 'Harian', items: [
     { path: '/overview', label: 'Overview', icon: LayoutDashboard, el: page(() => import('./pages/Overview')) },
     { path: '/today', label: 'Hari ini', icon: SunMedium, el: page(() => import('./pages/MyDay')) },
+    { path: '/program', label: 'Program', icon: Compass, el: page(() => import('./pages/Programs')), alias: ['/programs'] },
     { path: '/planner', label: 'Rencana belajar', icon: CalendarCheck, el: page(() => import('./pages/Planner')) },
     { path: '/notes', label: 'Catatan', icon: NotebookPen, el: page(() => import('./pages/Notebook')) },
     { path: '/kosakata', label: 'Kosakata', icon: BookA, el: page(() => import('./pages/Vocabulary')), alias: ['/vocab'] },
     { path: '/roadmap', label: 'Roadmap', icon: MapIcon, el: page(() => import('./pages/Roadmap')) },
     { path: '/calendar', label: 'Kalender', icon: CalendarDays, el: page(() => import('./pages/Calendar')) },
   ] },
-  { id: 'pathways', label: 'Tujuan karier', items: [
-    { path: '/bi', label: 'Bank Indonesia', icon: Landmark, el: page(() => import('./pages/BI')), pathway: 'bi' },
-    { path: '/ojk', label: 'OJK', icon: ShieldCheck, el: page(() => import('./pages/OJK')), pathway: 'ojk' },
-    { path: '/eth', label: 'ETH Zürich', icon: GraduationCap, el: page(() => import('./pages/ETH')), pathway: 'eth' },
-    { path: '/um', label: 'Universiti Malaya', icon: School, el: page(() => import('./pages/UM')), pathway: 'um' },
-    { path: '/industry', label: 'Industry Careers', icon: Briefcase, el: page(() => import('./pages/Private')), pathway: 'industry', alias: ['/private'] },
+  { id: 'pathways', label: 'Program seleksi', items: [
+    { path: '/bi', label: 'PCPM Bank Indonesia', icon: Landmark, el: page(() => import('./pages/BI')), pathways: ['bi'] },
+    { path: '/ojk', label: 'PCAM OJK', icon: ShieldCheck, el: page(() => import('./pages/OJK')), pathways: ['ojk'] },
+    { path: '/lps', label: 'PCP LPS', icon: PiggyBank, el: programPage('LPSPage') },
+    { path: '/telkom', label: 'GPTP Telkom', icon: RadioTower, el: programPage('TelkomPage'), alias: ['/gptp'] },
+    { path: '/s2', label: 'Studi S2', icon: GraduationCap, el: s2Page(), pathways: ['eth', 'um'] },
+    { path: '/eth', label: 'Studi S2 · ETH Zürich', icon: GraduationCap, el: s2Page(), hidden: true, parent: '/s2' },
+    { path: '/um', label: 'Studi S2 · Universiti Malaya', icon: School, el: s2Page(), hidden: true, parent: '/s2' },
+    { path: '/s2/matematika', label: 'Studi S2 · Matematika', icon: Sigma, el: s2Page(), hidden: true, parent: '/s2' },
+    { path: '/s2/coding', label: 'Studi S2 · Coding', icon: CodeXml, el: s2Page(), hidden: true, parent: '/s2' },
+    { path: '/s2/gre', label: 'Studi S2 · GRE', icon: GraduationCap, el: s2Page(), hidden: true, parent: '/s2', alias: ['/gre'] },
+    { path: '/s2/sat', label: 'Studi S2 · SAT', icon: GraduationCap, el: s2Page(), hidden: true, parent: '/s2', alias: ['/sat'] },
+    { path: '/industry', label: 'Industri', icon: Briefcase, el: page(() => import('./pages/Private')), pathways: ['industry'], alias: ['/private'] },
   ] },
   { id: 'learning', label: 'Belajar', items: [
     { path: '/ielts', label: 'IELTS', icon: Languages, el: page(() => import('./pages/IELTS')) },
@@ -81,7 +92,7 @@ const GROUP_ICONS: Record<string, LucideIcon> = { pathways: Target, learning: Bo
 
 function routeForKey(k: string): string {
   const map: [string, string][] = [
-    ['bi', '/bi'], ['ojk', '/ojk'], ['eth', '/eth'], ['um', '/um'], ['industry', '/industry'], ['ielts', '/ielts'], ['lc', '/leetcode'], ['math', '/math'],
+    ['bi', '/bi'], ['ojk', '/ojk'], ['lps', '/lps'], ['telkom', '/telkom'], ['s2', '/s2'], ['eth', '/eth'], ['um', '/um'], ['industry', '/industry'], ['ielts', '/ielts'], ['lc', '/leetcode'], ['math', '/math'],
     ['course', '/courses'], ['econ', '/econ'], ['sch', '/scholarships'], ['lpdp', '/scholarships?tab=lpdp'], ['priv', '/industry'], ['cv', '/industry?tab=cv'],
     ['sql', '/industry?tab=sql'], ['job', '/industry?tab=cari'], ['roadmap', '/roadmap'], ['review', '/review'], ['day', '/today'],
   ]
@@ -276,6 +287,7 @@ export default function App() {
   const [panel, setPanel] = useState(false)
   const [collapsed, setCollapsed] = useState(() => readJSON('atha-sidebar-collapsed', false))
   const [openGroup, setOpenGroup] = useState<string | null>(() => NAV.find((g) => g.id !== 'workspace' && g.items.some((n) => n.path === raw || n.alias?.includes(raw)))?.id ?? null)
+  const priorityOf = (n: NavItem) => n.pathways?.length ? n.pathways.map((p) => priorities[p]).sort()[0] : 'Z'
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 900px)').matches)
   const menuButton = useRef<HTMLButtonElement>(null)
   const sidebarOpen = mobile ? menu : !collapsed
@@ -296,6 +308,7 @@ export default function App() {
 
   const item = ALL_ITEMS.find((n) => n.path === raw || n.alias?.includes(raw))
   const path = item?.path ?? raw
+  const navPath = item?.parent ?? path
   useEffect(() => {
     if (item && item.path !== raw) window.history.replaceState(null, '', `#${item.path}${route.slice(raw.length)}`)
   }, [item, raw, route])
@@ -338,10 +351,11 @@ export default function App() {
         </div>
         <div className="sidebar-scroll nav">
           {NAV.map((g) => {
-            const items = g.id === 'pathways' ? [...g.items].sort((a, b) => priorities[a.pathway!].localeCompare(priorities[b.pathway!])) : g.items.filter((n) => n.path !== '/overview')
+            const visible = g.items.filter((n) => !n.hidden && n.path !== '/overview')
+            const items = g.id === 'pathways' ? [...visible].sort((a, b) => priorityOf(a).localeCompare(priorityOf(b))) : visible
             const isClosed = g.id !== 'workspace' && openGroup !== g.id
             const GroupIcon = GROUP_ICONS[g.id]
-            const hasActivePage = items.some((n) => n.path === path)
+            const hasActivePage = items.some((n) => n.path === navPath)
             return (
               <div key={g.id} className={`nav-group ${isClosed ? 'closed' : ''} ${g.id === 'workspace' ? 'nav-daily' : ''}`}>
                 {g.id === 'workspace' ? <div className="nav-caption">Ruang kerja</div> : <button className={`nav-group-btn ${hasActivePage ? 'has-active-page' : ''}`} onClick={() => toggleGroup(g.id)} aria-expanded={!isClosed} aria-controls={`nav-${g.id}`}>
@@ -349,7 +363,7 @@ export default function App() {
                 </button>}
                 <div id={`nav-${g.id}`} className="nav-items" hidden={isClosed}>
                   {items.map((n) => (
-                    <a key={n.path} href={`#${n.path}`} className={path === n.path ? 'active' : ''} aria-current={path === n.path ? 'page' : undefined}>
+                    <a key={n.path} href={`#${n.path}`} className={navPath === n.path ? 'active' : ''} aria-current={navPath === n.path ? 'page' : undefined}>
                       <n.icon size={17} strokeWidth={1.7} /><span>{n.label}</span>
                     </a>
                   ))}

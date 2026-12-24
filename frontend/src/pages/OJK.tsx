@@ -1,9 +1,10 @@
 import { StudyModule } from '../components/StudyModule'
+import { PracticePackages } from '../components/program'
 import { CAREER_STUDY } from '../data/study/career'
 import { GroupTabs, PathwayHeader, PathwayOverview, SourceList, useGroupTab, type TabGroup } from '../components/workspace'
 import { pathwayById } from '../data/pathways'
 import { Acc, Card, Checklist, K, KindLegend, NotesBox, Sources } from '../components/ui'
-import { AttemptHistory, TryoutBuilder } from '../components/Tryout'
+import { AttemptHistory } from '../components/Tryout'
 import { CaseStudy, InterviewPractice, type CaseStudyDef } from '../components/Practice'
 import { S } from '../data/profile'
 import { OJK_DOCS, OJK_INTERVIEW, OJK_POOL } from '../data/pathwayData'
@@ -132,7 +133,7 @@ export default function OJKPage() {
       {tab === 'tryout' && (
         <div className="stack">
           <div className="callout small">Bank soal berisi {OJK_POOL.length} <b>soal latihan orisinal</b>. Bukan soal asli PCAM dan bukan bocoran.</div>
-          <TryoutBuilder pool={OJK_POOL} bank="ojk" title="Tryout OJK" defaultCount={20} secPerQ={60} />
+          <PracticePackages program="ojk" />
         </div>
       )}
 

@@ -98,7 +98,7 @@ test('wire adapter restores typed API records and uploads drafts using the new A
 test('desktop sidebar hides completely, remembers the choice, and groups stay manageable', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.today-bento')).toBeVisible()
-  await expect(page.locator('.sidebar .nav-items a:visible')).toHaveCount(6)
+  await expect(page.locator('.sidebar .nav-items a:visible')).toHaveCount(7)
   await expect(page.locator('.today-more')).not.toHaveAttribute('open')
   await expect(page.locator('.activity-card')).toBeHidden()
   await expect(page.locator('body')).toHaveCSS('font-family', /Helvetica/)
@@ -258,6 +258,41 @@ test('vocabulary page records words and phrases with statistics', async ({ page 
   await page.locator('.search-results a', { hasText: 'mitigate' }).click()
   await expect(page.getByRole('searchbox', { name: 'Cari kosakata' })).toHaveValue('mitigate')
   await expect(page.locator('.word-item')).toHaveCount(1)
+})
+
+test('program catalog leads to LPS, Telkom and the merged S2 page with tryout packages', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/#/program')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Siapkan seleksi impianmu')
+  await page.getByRole('button', { name: /Studi S2/ }).click()
+  await expect(page.locator('.program-card')).toHaveCount(1)
+  await page.getByRole('button', { name: /Kerja & BUMN/ }).click()
+  await page.getByRole('link', { name: 'Buka PCP LPS' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('PCP LPS')
+  await expect(page.locator('.sidebar a[aria-current="page"]')).toHaveText('PCP LPS')
+
+  await page.getByRole('tab', { name: 'Materi' }).click()
+  await page.getByRole('button', { name: 'Latihan soal topik ini' }).first().click()
+  await expect(page.getByRole('button', { name: /Pengetahuan LPS/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Mulai tryout' }).click()
+  await expect(page.locator('.opt').first()).toBeVisible()
+
+  await page.goto('/#/telkom?tab=latihan')
+  await expect(page.getByRole('button', { name: /GPTP Telkom \(campuran\)/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: /AKHLAK & wawasan kebangsaan/ })).toBeVisible()
+
+  await page.goto('/#/s2')
+  await page.getByRole('tab', { name: 'ETH Zürich' }).click()
+  await expect(page).toHaveURL(/#\/eth$/)
+  await expect(page.locator('.sidebar a[aria-current="page"]')).toHaveText('Studi S2')
+  await expect(page.locator('.content h1')).toHaveCount(1)
+  await expect(page.locator('.embedded-page h2').first()).toHaveText('ETH Zürich')
+  await page.getByRole('tab', { name: 'GRE' }).click()
+  await expect(page).toHaveURL(/#\/s2\/gre$/)
+  await expect(page.getByRole('heading', { name: 'Format GRE General Test' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('tab', { name: 'GRE' })).toHaveAttribute('aria-selected', 'true')
+  expect(errors).toEqual([])
 })
 
 test('roadmap calendar shares plans, changes and completion with the main calendar', async ({ page }) => {

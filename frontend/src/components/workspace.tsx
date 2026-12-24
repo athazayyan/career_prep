@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronRight, ExternalLink, RotateCcw } from 'lucide-react'
-import { BookmarkBtn, Card, K, NotesBox, Progress } from './ui'
+import { BookmarkBtn, Card, EmbeddedPage, K, NotesBox, Progress } from './ui'
 import {
   daysBetween, fmtDate, MASTERY_LABELS, setMastery, setState, todayISO, useStore,
   type AppState, type Mastery, type PathwayId, type PriorityLetter,
@@ -131,13 +131,14 @@ export function PathwayHeader({ id }: { id: PathwayId }) {
   const r = readiness(s, id)
   const target = p.next.targetId ? s.settings.targets.find((t) => t.id === p.next.targetId) : undefined
   const days = target ? daysBetween(todayISO(), target.date) : null
+  const Title = useContext(EmbeddedPage) ? 'h2' : 'h1'
   return (
     <header className="path-head mb" style={{ ['--c' as string]: p.color }}>
-      <div className="crumbs"><span>Career Pathways</span><ChevronRight size={12} /><span>{p.name}</span></div>
+      <div className="crumbs"><a href="#/program">Program</a><ChevronRight size={12} /><span>{p.name}</span></div>
       <div className="spread">
         <div className="row" style={{ gap: 10 }}>
           <span className="dot" style={{ width: 10, height: 10 }} />
-          <h1 style={{ margin: 0 }}>{p.name}</h1>
+          <Title style={{ margin: 0 }}>{p.name}</Title>
         </div>
         <BookmarkBtn id={`page:${id}`} title={p.name} route={p.route} />
       </div>

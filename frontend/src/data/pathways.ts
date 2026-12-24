@@ -54,6 +54,9 @@ export const pathwayById = (id: PathwayId) => PATHWAYS.find((p) => p.id === id)!
 /** Source keys grouped for the Sources & Verification page. */
 export const SOURCE_GROUPS: { label: string; keys: SourceKey[] }[] = [
   ...PATHWAYS.filter((p) => p.sources.length).map((p) => ({ label: p.name, keys: p.sources })),
+  { label: 'Lembaga Penjamin Simpanan', keys: ['lpsPcp', 'kompasLps25', 'disnakerjaLps25'] },
+  { label: 'Telkom Indonesia', keys: ['telkom250', 'detikTelkom21', 'itsTelkom'] },
+  { label: 'Tes standar (GRE & SAT)', keys: ['greGlance', 'greScores', 'satFormat', 'satScores'] },
   { label: 'Beasiswa', keys: ['lpdpPolicy', 'lpdpReg', 'lpdpHelp', 'kompasLpdp31', 'tempoLpdp', 'sgES', 'mis', 'kemenagBU', 'bpsdmAceh', 'zks'] },
   { label: 'IELTS', keys: ['ieltsOrg', 'ieltsBC', 'ieltsIdp'] },
 ]

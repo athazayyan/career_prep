@@ -6,6 +6,11 @@ import { qLC } from './leetcode'
 import { qMath } from './math'
 import { qCourses } from './courses'
 import { BI_POOL, OJK_POOL } from './pathwayData'
+import { qBUMN, qGRE, qLPS, qSAT, qTKD, qTelkom } from './questionsPrograms'
+
+export const LPS_POOL = [...qPotensi, ...qLPS, ...qEnglish]
+export const TKD_POOL = [...qTKD, ...qPotensi]
+export const TELKOM_POOL = [...qTKD, ...qPotensi, ...qBUMN, ...qTelkom, ...qEnglish]
 
 export const BANKS: { id: string; label: string; pool: Question[]; secPerQ: number; count: number }[] = [
   { id: 'bi', label: 'PCPM BI (campuran)', pool: BI_POOL, secPerQ: 60, count: 20 },
@@ -13,7 +18,15 @@ export const BANKS: { id: string; label: string; pool: Question[]; secPerQ: numb
   { id: 'tpd', label: 'Potensi dasar saja', pool: qPotensi, secPerQ: 60, count: 15 },
   { id: 'bi-know', label: 'Pengetahuan kebanksentralan saja', pool: qBI, secPerQ: 45, count: 15 },
   { id: 'ojk-know', label: 'Pengetahuan OJK saja', pool: qOJK, secPerQ: 45, count: 15 },
-  { id: 'eng', label: 'Bahasa Inggris (BI/OJK)', pool: qEnglish, secPerQ: 75, count: 7 },
+  { id: 'lps', label: 'PCP LPS (campuran)', pool: LPS_POOL, secPerQ: 60, count: 25 },
+  { id: 'lps-know', label: 'Pengetahuan LPS & penjaminan', pool: qLPS, secPerQ: 45, count: 15 },
+  { id: 'telkom', label: 'GPTP Telkom (campuran)', pool: TELKOM_POOL, secPerQ: 60, count: 30 },
+  { id: 'tkd', label: 'TKD BUMN (verbal, numerik, logika)', pool: TKD_POOL, secPerQ: 60, count: 20 },
+  { id: 'bumn', label: 'AKHLAK & wawasan kebangsaan', pool: qBUMN, secPerQ: 45, count: 13 },
+  { id: 'telkom-know', label: 'Pengetahuan Telkom & TI', pool: qTelkom, secPerQ: 45, count: 15 },
+  { id: 'eng', label: 'Bahasa Inggris (BI/OJK/LPS/BUMN)', pool: qEnglish, secPerQ: 75, count: 7 },
+  { id: 'gre', label: 'GRE (Quant & Verbal)', pool: qGRE, secPerQ: 105, count: 15 },
+  { id: 'sat', label: 'SAT (Math & Reading/Writing)', pool: qSAT, secPerQ: 80, count: 15 },
   { id: 'ielts-reading', label: 'IELTS Reading mini', pool: qIeltsReading, secPerQ: 150, count: 6 },
   { id: 'ielts-grammar', label: 'IELTS grammar', pool: qIeltsGrammar, secPerQ: 45, count: 10 },
   { id: 'math', label: 'Matematika', pool: qMath, secPerQ: 90, count: 10 },

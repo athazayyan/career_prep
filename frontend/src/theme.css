@@ -1,0 +1,87 @@
+/* Warm learning theme: cream paper, orange for actions, purple and yellow as friendly accents,
+   black pills for the selected tab. Loaded after the base sheets, so it only restyles. */
+
+:root {
+  --bg: #f5f2ec; --surface: #fffdf9; --surface-2: #f1ece3; --surface-3: #e7e0d4;
+  --border: #e4ddd0; --border-strong: #cbc1b0; --line: #2a2723;
+  --text: #1d1b18; --text-2: #4d473f; --text-3: #6b6458;
+  --accent: #c94a26; --accent-hover: #b23e1d; --accent-soft: #fde4d9; --accent-text: #b03f1c; --accent-ink: #fff;
+  --hl: #d9532c;
+  --purple: #b9a2f0; --purple-soft: #ece5fd; --yellow: #f2c94c; --yellow-soft: #fbf0c9; --mist: #e2dfda; --ink: #1d1b18;
+  --chip-on-bg: #1d1b18; --chip-on-fg: #fffdf9;
+  --good: #2c7a55; --good-soft: #e1f0e4; --warn: #8a6513; --warn-soft: #fbf0c9; --bad: #b2412b; --bad-soft: #fbe6df; --info: #6b4fc0; --info-soft: #ece5fd;
+  --t-bi: #6b4fc0; --t-ojk: #b07a12; --t-eth: #6b4fc0; --t-um: #b07a12; --t-industry: #4d7884; --t-s2: #6b4fc0;
+  --s1: #c94a26; --s2: #8f74e0; --s3: #d9a521; --s4: #4d7884; --s5: #b86e90; --s6: #6c9b54; --s7: #7f6a52; --s8: #e07a5f;
+  --grid: #e7e0d4; --axis: #cbc1b0;
+  --radius: 20px; --radius-sm: 10px;
+  --font-display: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', var(--font-body);
+}
+:root[data-theme='dark'] {
+  --bg: #161412; --surface: #1f1c19; --surface-2: #282420; --surface-3: #343029;
+  --border: #36312b; --border-strong: #50483f; --line: #d2cabd;
+  --text: #f6f1e9; --text-2: #d2cabd; --text-3: #aba293;
+  --accent: #ff8b65; --accent-hover: #ffa27f; --accent-soft: #ff8b651f; --accent-text: #ffa07f; --accent-ink: #2b130a;
+  --hl: #ff8b65;
+  --purple: #b9a2f0; --purple-soft: #b9a2f01f; --yellow: #f2c94c; --yellow-soft: #f2c94c1a; --mist: #d9d5cf;
+  --chip-on-bg: #f6f1e9; --chip-on-fg: #161412;
+  --good: #8fd8b0; --good-soft: #8fd8b01a; --warn: #f2c94c; --warn-soft: #f2c94c17; --bad: #ff9f86; --bad-soft: #ff9f861a; --info: #c9b8ff; --info-soft: #b9a2f01f;
+  --t-bi: #c9b8ff; --t-ojk: #f2c94c; --t-eth: #c9b8ff; --t-um: #f2c94c; --t-industry: #91c8e8; --t-s2: #c9b8ff;
+  --s1: #ff8b65; --s2: #b9a2f0; --s3: #f2c94c; --s4: #91c8e8; --s5: #e9a6d8; --s6: #a1c98f; --s7: #d2b48c; --s8: #ff9f86;
+  --grid: #36312b; --axis: #50483f;
+}
+
+/* Type: friendly geometric headings, Helvetica for reading. */
+h1, h2, h3, .display, .brand-text b { font-family: var(--font-display); }
+h1, h2, h3 { font-weight: 700; letter-spacing: -.012em; word-spacing: .04em; }
+.today-heading h1, .focus-copy h2 { letter-spacing: -.02em; }
+.display { font-size: clamp(34px, 5vw, 56px); line-height: 1.05; letter-spacing: -.028em; word-spacing: .05em; font-weight: 750; margin: 0 0 14px; }
+.hl { color: var(--hl); }
+.lead { color: var(--text-2); font-size: 16px; max-width: 52ch; margin: 0 0 18px; }
+.section-title { font-size: 22px; margin: 8px 0 0; }
+
+/* Surfaces */
+.card, .kpi, .note-list, .note-editor, .notebook-empty { border-radius: var(--radius); }
+.card { box-shadow: none; }
+.callout { border-radius: 14px; }
+
+/* Buttons and links that look like buttons */
+button, .btn, input, select, textarea { border-radius: var(--radius-sm); }
+button.primary, .btn.primary { font-weight: 650; }
+.btn { text-decoration: none; }
+.btn.block { width: 100%; justify-content: center; min-height: 42px; }
+.btn.ink { background: var(--ink); border-color: var(--ink); color: #fffdf9; font-weight: 650; min-height: 42px; padding: 8px 18px; }
+.btn.ink:hover { background: #3a3631; }
+.btn.ghost-link { border-color: transparent; background: transparent; color: var(--accent-text); font-weight: 600; }
+.btn.ghost-link:hover { background: var(--accent-soft); }
+.btn.primary { min-height: 40px; padding: 8px 16px; }
+
+/* Tabs become pills: outlined, the selected one solid black. */
+.tabs { gap: 8px; border-bottom: 0; padding-bottom: 4px; }
+.tabs button, .pill-tabs button {
+  border: 1.5px solid var(--line); border-radius: 10px; padding: 7px 14px; min-height: 38px;
+  background: transparent; color: var(--text); font-weight: 550; white-space: nowrap;
+}
+.tabs button:hover, .pill-tabs button:hover { background: var(--surface-2); }
+.tabs button.active, .pill-tabs button.on { background: var(--chip-on-bg); color: var(--chip-on-fg); border-color: var(--chip-on-bg); font-weight: 650; }
+.pill-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill-tabs.big { margin: 4px 0 22px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; padding-bottom: 2px; }
+.pill-tabs.big button { min-height: 42px; padding: 8px 16px; font-size: 15px; gap: 7px; }
+.subtabs button { border-radius: 10px; }
+.subtabs button.on { background: var(--purple-soft); color: var(--text); border-color: var(--line); }
+
+/* Sidebar & top bar */
+.sidebar { background: var(--surface); }
+.brand-dot { color: var(--hl); }
+.nav a.active { background: var(--chip-on-bg); color: var(--chip-on-fg); }
+.nav a:hover, .nav-group-btn:hover { background: var(--surface-2); }
+.nav-group:not(.nav-daily) .nav a.active { border-left-color: var(--chip-on-bg); }
+.topbar { background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); }
+
+/* Stats */
+.kpi .l { text-transform: none; letter-spacing: 0; font-size: 0.8rem; color: var(--text-2); }
+.kpi .v { font-family: var(--font-display); font-weight: 750; }
+
+@media (max-width: 700px) {
+  .display { font-size: clamp(30px, 9vw, 40px); }
+  .tabs button { padding: 6px 11px; min-height: 36px; }
+}

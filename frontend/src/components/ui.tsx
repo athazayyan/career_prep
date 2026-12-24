@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Star } from 'lucide-react'
 import { setNote, toggleBookmark, toggleCheck, useStore, setText, fmtDate } from '../store'
 
@@ -52,11 +52,15 @@ export function Sources({ items, title = 'Sumber' }: { items: Src[]; title?: str
 }
 
 /* ---------- layout bits ---------- */
+/** True when a page is shown inside another page (for example inside Studi S2): its title becomes an h2. */
+export const EmbeddedPage = createContext(false)
+
 export function PageHead({ title, sub, children, id }: { title: string; sub?: ReactNode; children?: ReactNode; id?: string }) {
+  const Title = useContext(EmbeddedPage) ? 'h2' : 'h1'
   return (
     <div className="page-head">
       <div className="spread">
-        <h1>{title}</h1>
+        <Title>{title}</Title>
         <div className="row">
           {children}
           {id && <BookmarkBtn id={`page:${id}`} title={title} route={window.location.hash.slice(1)} />}
