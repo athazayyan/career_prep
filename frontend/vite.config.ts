@@ -56,7 +56,7 @@ self.addEventListener('fetch', (event) => {
     const hit = await caches.match(req, { ignoreSearch: url.pathname === '/' })
     if (hit) return hit
     const res = await fetch(req)
-    if (res.ok && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/'))) {
+    if (res.ok && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname.startsWith('/excalidraw/'))) {
       const c = await caches.open(RUNTIME)
       c.put(req, res.clone())
     }

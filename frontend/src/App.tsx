@@ -7,7 +7,7 @@ import { StudyTimer } from './components/StudyTimer'
 import { navigate, setState, toggleBookmark, useRoute, useStore } from './store'
 import { elapsedMs, useTimer } from './timer'
 import { SEARCH_INDEX, type SearchItem } from './searchIndex'
-import { isNotebookKey, notebookPages, noteRoute, noteText } from './notebook'
+import { isNotebookKey, notebookPages, noteRoute, noteSearchText } from './notebook'
 import { examplesOf, isWordbankKey, wordEntries } from './wordbank'
 import { useSync, type SyncStatus } from './sync'
 import { applyUpdate, installApp, usePwa } from './pwa'
@@ -126,7 +126,7 @@ function Search({ onClose }: { onClose: () => void }) {
     const words = t.split(/\s+/)
     const match = (s: string) => words.every((w) => s.toLowerCase().includes(w))
     const own: SearchItem[] = [
-      ...notebookPages(notes).filter((note) => match(`${note.title} ${noteText(notes, note.id)}`)).map((note) => ({ kind: 'Catatan', title: note.title.trim() || 'Catatan tanpa judul', route: noteRoute(note.id) })),
+      ...notebookPages(notes).filter((note) => match(`${note.title} ${noteSearchText(notes, note.id)}`)).map((note) => ({ kind: 'Catatan', title: note.title.trim() || 'Catatan tanpa judul', route: noteRoute(note.id) })),
       ...wordEntries(notes).filter((w) => match(`${w.text} ${w.meaning} ${examplesOf(w).join(' ')} ${(w.synonyms ?? []).join(' ')}`)).map((w) => ({ kind: 'Kosakata', title: w.text, route: `/kosakata?q=${encodeURIComponent(w.text)}`, sub: w.meaning || undefined })),
       ...Object.entries(notes).filter(([k, v]) => !isNotebookKey(k) && !isWordbankKey(k) && v && match(v)).map(([k, v]) => ({ kind: 'Catatan', title: v.slice(0, 90), route: k === 'quick' ? '/today' : routeForKey(k), sub: k })),
       ...Object.entries(texts).filter(([k, v]) => v && v.length > 20 && !k.startsWith('sch-stage') && !k.startsWith('rate-') && match(v)).map(([k, v]) => ({ kind: 'Draf', title: v.slice(0, 90), route: routeForKey(k), sub: k })),

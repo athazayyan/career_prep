@@ -116,11 +116,11 @@ test('wire adapter restores typed API records and uploads drafts using the new A
   expect(state.attempts[0].wrongIds).toEqual(['q1'])
   await page.locator('.panel.notes textarea').fill('Perubahan baru')
   await expect.poll(() => uploads.find((v) => v.ns === 'notes' && v.key === 'quick')?.value).toBe('Perubahan baru')
+  // An older text note from another device opens on the canvas, and the converted page is synced back.
   await page.goto('/#/notes?id=remote-note')
-  const notebook = page.getByRole('textbox', { name: 'Isi catatan' })
-  await expect(notebook).toHaveValue('Ringkasan dari perangkat lain.')
-  await notebook.fill('Catatan disunting dari browser.')
-  await expect.poll(() => uploads.find((v) => v.ns === 'notes' && v.key === 'notebook:text:remote-note')?.value).toBe('Catatan disunting dari browser.')
+  await page.locator('.note-canvas canvas.interactive').waitFor({ timeout: 20_000 })
+  await expect.poll(() => uploads.filter((v) => v.ns === 'notes' && v.key.startsWith('notebook:el:remote-note:')).map((v) => JSON.parse(String(v.value)).text)).toContain('Ringkasan dari perangkat lain.')
+  expect(uploads.some((v) => v.key === 'notebook:canvas:remote-note')).toBe(true)
 })
 
 test('top bar has five places, Rencana opens as a menu, settings live in the profile menu', async ({ page }) => {
@@ -200,39 +200,49 @@ test('the calendar on Hari ini picks a date and pre-fills new tasks', async ({ p
   await expect(agenda).not.toContainText('Agenda bulan depan')
 })
 
-test('notebook keeps both text and pen strokes with a custom category', async ({ page }) => {
-  await page.setViewportSize({ width: 820, height: 1180 })
+const savedCanvas = (page: import('@playwright/test').Page) => page.evaluate(() => {
+  const st = Object.values(localStorage).map((v) => { try { return JSON.parse(v) } catch { return null } }).find((v) => v?.version === 2 && v?.notes)
+  return Object.entries(st.notes as Record<string, string>).filter(([k]) => k.startsWith('notebook:el:')).map(([, v]) => JSON.parse(v) as { type: string; text?: string; width: number })
+})
+
+test('notebook: one canvas for typing and drawing, with zoom, full screen and a custom category', async ({ page }) => {
+  test.setTimeout(60_000)
   await page.goto('/#/notes')
   await page.getByRole('button', { name: 'Catatan baru' }).click()
   await page.getByRole('textbox', { name: 'Judul catatan' }).fill('Turunan fungsi')
-  await page.getByRole('textbox', { name: 'Isi catatan' }).fill('Turunan mengukur laju perubahan.')
   await page.getByRole('combobox', { name: 'Kategori', exact: true }).selectOption('+')
   await page.getByRole('textbox', { name: 'Nama kategori' }).fill('Kalkulus')
   await page.getByRole('button', { name: 'Simpan kategori' }).click()
   await expect(page.getByRole('combobox', { name: 'Kategori', exact: true }).locator('option:checked')).toHaveText('Kalkulus')
 
-  await page.getByRole('button', { name: 'Tulis tangan' }).click()
-  const paper = page.getByLabel('Kertas tulis tangan')
-  await paper.scrollIntoViewIfNeeded()
-  const box = (await paper.boundingBox())!
-  const client = await page.context().newCDPSession(page)
-  const x = box.x + 40
-  const y = box.y + 40
-  await client.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1, force: .4, pointerType: 'pen' })
-  await client.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + 68, y: y + 30, buttons: 1, force: .7, pointerType: 'pen' })
-  await client.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x + 68, y: y + 30, button: 'left', clickCount: 1, pointerType: 'pen' })
-  const hasInk = () => paper.evaluate((canvas: HTMLCanvasElement) => {
-    const { width, height } = canvas
-    const pixels = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
-    return pixels.some((value, i) => i % 4 === 3 && value > 0)
-  })
-  await expect.poll(hasInk).toBe(true)
+  const canvas = page.locator('.note-canvas canvas.interactive')
+  await canvas.waitFor({ timeout: 20_000 })
+  const box = (await canvas.boundingBox())!
+  await page.locator('.excalidraw label:has([data-testid=toolbar-text])').click()
+  await page.mouse.click(box.x + box.width / 2, box.y + 120)
+  await page.keyboard.type('Turunan mengukur laju perubahan.')
+  await page.keyboard.press('Escape')
+  await page.locator('.excalidraw label:has([data-testid=toolbar-freedraw])').click()
+  await page.mouse.move(box.x + box.width / 2, box.y + 260); await page.mouse.down()
+  for (let i = 1; i <= 15; i++) await page.mouse.move(box.x + box.width / 2 + i * 12, box.y + 260 + (i % 2) * 20)
+  await page.mouse.up()
+  await expect.poll(async () => (await savedCanvas(page)).map((e) => e.type).sort()).toEqual(['freedraw', 'text'])
+
+  await page.locator('.excalidraw [aria-label="Besarkan"]').click()
+  await expect(page.locator('.excalidraw .zoom-actions')).toContainText('110%')
+  await page.getByRole('button', { name: 'Layar penuh' }).click()
+  await expect(page.locator('.note-canvas')).toHaveClass(/full/)
+  await page.getByRole('button', { name: 'Keluar dari layar penuh' }).click()
+  await expect(page.locator('.note-canvas')).not.toHaveClass(/full/)
+
   await page.reload()
-  await expect(page.getByRole('textbox', { name: 'Isi catatan' })).toHaveValue('Turunan mengukur laju perubahan.')
-  await page.getByRole('button', { name: 'Tulis tangan' }).click()
-  await expect.poll(hasInk).toBe(true)
-  await page.getByRole('button', { name: 'Urungkan goresan' }).click()
-  await expect.poll(hasInk).toBe(false)
+  await canvas.waitFor({ timeout: 20_000 })
+  const after = await savedCanvas(page)
+  expect(after.find((e) => e.type === 'text')?.text).toBe('Turunan mengukur laju perubahan.')
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.getByPlaceholder(/Cari halaman/).fill('laju perubahan')
+  await expect(page.locator('.search-results a', { hasText: 'Turunan fungsi' })).toBeVisible()
+  await page.keyboard.press('Escape')
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('link', { name: 'Daftar catatan' }).click()

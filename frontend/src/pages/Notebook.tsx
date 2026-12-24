@@ -1,29 +1,27 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, NotebookPen, PenLine, Plus, Trash2, Type } from 'lucide-react'
-import { InkPad } from '../components/InkPad'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { ArrowLeft, NotebookPen, Plus, Trash2 } from 'lucide-react'
 import {
-  createCategory, createNote, deleteNote, notebookCategories, notebookPages, notebookStrokes,
-  noteRoute, noteText, saveNotePage, saveNoteText, type NotePage,
+  createCategory, createNote, deleteNote, notebookCategories, notebookPages,
+  noteRoute, saveNotePage, type NotePage,
 } from '../notebook'
 import { exportJSON, fmtDate, navigate, useBrowserSaveStatus, useRoute, useStore } from '../store'
 import './notebook.css'
+
+// The canvas editor (Excalidraw) is large, so it loads only when a note is opened.
+const NoteCanvas = lazy(() => import('../components/NoteCanvas'))
 
 const UNCATEGORIZED = 'Tanpa kategori'
 const titleOf = (note: NotePage) => note.title.trim() || 'Catatan tanpa judul'
 
 function NoteEditor({ note, onNewCategory }: { note: NotePage; onNewCategory: () => void }) {
   const notes = useStore((state) => state.notes)
-  const theme = useStore((state) => state.theme)
   const categories = useMemo(() => notebookCategories(notes), [notes])
-  const strokes = useMemo(() => notebookStrokes(notes, note.id), [notes, note.id])
-  const body = noteText(notes, note.id)
-  const [mode, setMode] = useState<'text' | 'ink'>(() => strokes.length && !body ? 'ink' : 'text')
 
   return <section className="note-editor" aria-label="Editor catatan">
     <div className="note-title-row">
       <input className="note-title" aria-label="Judul catatan" placeholder="Judul catatan" maxLength={160} value={note.title} onChange={(e) => saveNotePage({ ...note, title: e.target.value })} />
       <button type="button" className="icon-btn" aria-label="Hapus catatan" title="Hapus catatan" onClick={() => {
-        if (window.confirm(`Hapus “${titleOf(note)}” beserta teks dan tulisan tangannya?`)) {
+        if (window.confirm(`Hapus “${titleOf(note)}” beserta seluruh isi kanvasnya?`)) {
           deleteNote(note.id)
           navigate('/notes')
         }
@@ -43,16 +41,10 @@ function NoteEditor({ note, onNewCategory }: { note: NotePage; onNewCategory: ()
       </label>
       <label>Tanggal<input type="date" value={note.date} onChange={(e) => { if (e.target.value) saveNotePage({ ...note, date: e.target.value }) }} /></label>
     </div>
-    <div className="note-modes">
-      <div className="note-mode-buttons" role="group" aria-label="Cara menulis">
-        <button type="button" aria-pressed={mode === 'text'} onClick={() => setMode('text')}><Type size={17} /> Teks</button>
-        <button type="button" aria-pressed={mode === 'ink'} onClick={() => setMode('ink')}><PenLine size={17} /> Tulis tangan</button>
-      </div>
-      <span className="tiny muted">Simpan otomatis</span>
-    </div>
-    {mode === 'text'
-      ? <textarea className="note-body" aria-label="Isi catatan" placeholder="Tulis ringkasan, pertanyaan, atau hal yang ingin diingat…" value={body} maxLength={60_000} onChange={(e) => saveNoteText(note.id, e.target.value)} />
-      : <InkPad noteId={note.id} strokes={strokes} theme={theme} />}
+    <p className="tiny muted note-hint">Ketik dan coret di kanvas yang sama: pilih <b>A</b> (teks) atau <b>pensil</b> di toolbar, atau tekan T / P setelah mengeklik kanvas. Zoom: Ctrl/⌘ + scroll, cubit dua jari, atau + − di pojok bawah. Layar penuh: tombol di pojok kanan atas. Tersimpan otomatis.</p>
+    <Suspense fallback={<div className="note-canvas note-canvas-loading">Memuat kanvas…</div>}>
+      <NoteCanvas noteId={note.id} />
+    </Suspense>
   </section>
 }
 
@@ -89,7 +81,7 @@ export default function Notebook() {
 
   return <div className="notebook-page">
     <header className="notebook-heading">
-      <div><h1>Catatan</h1><p>Simpan rangkuman, ide, dan tulisan tanganmu.</p></div>
+      <div><h1>Catatan</h1><p>Satu kanvas untuk mengetik dan menulis tangan.</p></div>
       <button type="button" className="primary" onClick={() => navigate(noteRoute(createNote(filter === '*' ? '' : filter)))}><Plus size={17} /> Catatan baru</button>
     </header>
     {!savedInBrowser && <p className="note-save-warning" role="status">Browser gagal menyimpan perubahan. <button className="ghost sm" type="button" onClick={exportJSON}>Unduh cadangan</button></p>}
