@@ -8,7 +8,7 @@ import { navigate, setState, toggleBookmark, useRoute, useStore } from './store'
 import { elapsedMs, useTimer } from './timer'
 import { SEARCH_INDEX, type SearchItem } from './searchIndex'
 import { isNotebookKey, notebookPages, noteRoute, noteText } from './notebook'
-import { isWordbankKey, wordEntries } from './wordbank'
+import { examplesOf, isWordbankKey, wordEntries } from './wordbank'
 import { useSync, type SyncStatus } from './sync'
 import { applyUpdate, installApp, usePwa } from './pwa'
 import { hubItem } from './hubs'
@@ -127,7 +127,7 @@ function Search({ onClose }: { onClose: () => void }) {
     const match = (s: string) => words.every((w) => s.toLowerCase().includes(w))
     const own: SearchItem[] = [
       ...notebookPages(notes).filter((note) => match(`${note.title} ${noteText(notes, note.id)}`)).map((note) => ({ kind: 'Catatan', title: note.title.trim() || 'Catatan tanpa judul', route: noteRoute(note.id) })),
-      ...wordEntries(notes).filter((w) => match(`${w.text} ${w.meaning} ${w.example}`)).map((w) => ({ kind: 'Kosakata', title: w.text, route: `/kosakata?q=${encodeURIComponent(w.text)}`, sub: w.meaning || undefined })),
+      ...wordEntries(notes).filter((w) => match(`${w.text} ${w.meaning} ${examplesOf(w).join(' ')} ${(w.synonyms ?? []).join(' ')}`)).map((w) => ({ kind: 'Kosakata', title: w.text, route: `/kosakata?q=${encodeURIComponent(w.text)}`, sub: w.meaning || undefined })),
       ...Object.entries(notes).filter(([k, v]) => !isNotebookKey(k) && !isWordbankKey(k) && v && match(v)).map(([k, v]) => ({ kind: 'Catatan', title: v.slice(0, 90), route: k === 'quick' ? '/today' : routeForKey(k), sub: k })),
       ...Object.entries(texts).filter(([k, v]) => v && v.length > 20 && !k.startsWith('sch-stage') && !k.startsWith('rate-') && match(v)).map(([k, v]) => ({ kind: 'Draf', title: v.slice(0, 90), route: routeForKey(k), sub: k })),
     ]
@@ -350,7 +350,7 @@ export default function App() {
     <div className="app">
       <a className="skip-link" href="#main-content" onClick={(e) => { e.preventDefault(); document.getElementById('main-content')?.focus() }}>Langsung ke konten</a>
       <header className="topbar">
-        <a className="brand" href="#/today" aria-label="atha, kembali ke hari ini">atha<span>.</span></a>
+        <a className="brand" href="#/today" aria-label="atha, kembali ke hari ini"><img className="brand-mark" src="/icons/logo-96.png" alt="" width={36} height={36} /><span className="brand-word">atha<span>.</span></span></a>
         <nav className="places" aria-label="Menu utama">{places('top')}</nav>
         <div className="topbar-tools">
           <button className="search-trigger" onClick={() => setSearch(true)} aria-label="Cari"><SearchIcon size={18} /><span>Cari</span><kbd>⌘K</kbd></button>

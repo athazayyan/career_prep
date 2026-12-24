@@ -13,6 +13,10 @@ const entrySchema = z.object({
   kind: z.enum(WORD_KINDS),
   meaning: z.string().max(1000),
   example: z.string().max(2000),
+  /** All example sentences. `example` keeps the first one so older records and devices still read it. */
+  examples: z.array(z.string().max(2000)).max(30).optional(),
+  /** Up to four similar words, filled in automatically. Missing means not looked up yet. */
+  synonyms: z.array(z.string().max(100)).max(12).optional(),
   source: z.string().max(200),
   date: z.iso.date(),
   learned: z.boolean(),
@@ -20,6 +24,15 @@ const entrySchema = z.object({
 
 export type WordEntry = z.infer<typeof entrySchema> & { id: string }
 export type WordDraft = Omit<WordEntry, 'id' | 'date' | 'learned'>
+
+/** Every example sentence of an entry, including records saved before multiple examples existed. */
+export function examplesOf(e: Pick<WordEntry, 'example' | 'examples'>): string[] {
+  return e.examples?.length ? e.examples : e.example ? [e.example] : []
+}
+function tidy<T extends Pick<WordEntry, 'example' | 'examples'>>(e: T): T {
+  const examples = examplesOf(e).map((x) => x.trim()).filter(Boolean)
+  return { ...e, examples, example: examples[0] ?? '' }
+}
 
 export function isWordbankKey(key: string) { return key.startsWith(prefix) }
 
@@ -44,7 +57,7 @@ export function findDuplicate(entries: WordEntry[], text: string, exceptId?: str
 }
 
 export function saveWord({ id, ...entry }: WordEntry) {
-  setNote(entryPrefix + id, JSON.stringify({ ...entry, text: entry.text.trim().replace(/\s+/g, ' ') }))
+  setNote(entryPrefix + id, JSON.stringify(tidy({ ...entry, text: entry.text.trim().replace(/\s+/g, ' ') })))
 }
 
 export function addWord(draft: WordDraft, date = todayISO()) {
@@ -59,6 +72,13 @@ export function deleteWord(id: string) {
     delete notes[entryPrefix + id]
     return { ...state, notes }
   })
+}
+
+/** Entries grouped by the day they were added, newest day first. */
+export function wordsByDay(entries: WordEntry[]): [string, WordEntry[]][] {
+  const days = new Map<string, WordEntry[]>()
+  for (const e of entries) days.set(e.date, [...(days.get(e.date) ?? []), e])
+  return [...days].sort((a, b) => b[0].localeCompare(a[0]))
 }
 
 /** Monday of the ISO week that contains `date` (YYYY-MM-DD). */

@@ -2,6 +2,10 @@ import { test, expect } from '@playwright/test'
 // Tests use local-only mode so personal PostgreSQL data is never modified.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('atha-sync-local-only', '1'))
+  // Online dictionaries never get real traffic from tests; tests that need them register their own answers.
+  await page.route('https://api.datamuse.com/**', (route) => route.fulfill({ json: [] }))
+  await page.route('https://api.dictionaryapi.dev/**', (route) => route.fulfill({ status: 404, json: {} }))
+  await page.route('https://api.mymemory.translated.net/**', (route) => route.fulfill({ json: { responseStatus: 200, responseData: { translatedText: '' } } }))
 })
 test('Today agenda CRUD in the month calendar, vocabulary progress, autosave, timer and theme persistence', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message))
@@ -249,12 +253,12 @@ test('vocabulary page records words and phrases with statistics', async ({ page 
   await expect(form.getByRole('button', { name: 'Frasa' })).toHaveAttribute('aria-pressed', 'true')
   await form.getByRole('textbox', { name: 'Arti / makna' }).fill('mempertimbangkan')
   await form.getByRole('combobox', { name: 'Sumber' }).fill('IELTS Reading')
-  await form.getByRole('button', { name: 'Tambah' }).click()
+  await form.getByRole('button', { name: 'Tambah', exact: true }).click()
   await expect(text).toBeFocused()
   await expect(form.getByRole('combobox', { name: 'Sumber' })).toHaveValue('IELTS Reading')
   await text.fill('mitigate')
   await expect(form.getByRole('button', { name: 'Kata' })).toHaveAttribute('aria-pressed', 'true')
-  await form.getByRole('button', { name: 'Tambah' }).click()
+  await form.getByRole('button', { name: 'Tambah', exact: true }).click()
   await text.fill('Mitigate')
   await expect(form.getByRole('status')).toContainText('Sudah tercatat')
 
@@ -395,13 +399,18 @@ test('kosakata looks a word up, suggests the right spelling, and saves it', asyn
     sent.push(word)
     if (word !== 'business') return route.fulfill({ status: 404, json: { title: 'No Definitions Found' } })
     return route.fulfill({ json: [{ word: 'business', phonetic: '/ˈbɪznɪs/', phonetics: [], meanings: [
-      { partOfSpeech: 'noun', synonyms: ['commerce'], antonyms: [], definitions: [{ definition: 'The activity of buying and selling goods and services.', example: 'She works in business.' }] },
+      { partOfSpeech: 'noun', synonyms: ['commerce'], antonyms: [], definitions: [
+        { definition: 'The activity of buying and selling goods and services.', example: 'She works in business.' },
+        { definition: 'A commercial enterprise.', example: 'He runs a small business.' },
+      ] },
     ] }] })
   })
   await page.route('https://api.datamuse.com/**', (route) => {
     const url = new URL(route.request().url())
     if (url.searchParams.get('sp') === 'bussiness') return route.fulfill({ json: [{ word: 'business' }, { word: 'fussiness' }] })
     if (url.searchParams.get('rel_syn')) return route.fulfill({ json: [{ word: 'trade' }] })
+    if (url.searchParams.get('ml') === 'business') return route.fulfill({ json: [{ word: 'commerce' }, { word: 'enterprise' }, { word: 'trade' }, { word: 'firm' }, { word: 'industry' }] })
+    if (url.searchParams.get('ml') === 'albeit') return route.fulfill({ json: [{ word: 'although' }, { word: 'though' }, { word: 'even though' }, { word: 'while' }] })
     return route.fulfill({ json: [] })
   })
   await page.route('https://api.mymemory.translated.net/**', (route) => {
@@ -417,10 +426,33 @@ test('kosakata looks a word up, suggests the right spelling, and saves it', asyn
   await expect(result.getByRole('heading', { name: 'business' })).toBeVisible()
   await expect(result).toContainText('bisnis')
   await expect(result).toContainText('buying and selling')
-  await expect(result.getByRole('button', { name: 'commerce' })).toBeVisible()
-  await expect(result.getByRole('button', { name: 'trade' })).toBeVisible()
+  await expect(result.getByRole('button', { name: 'commerce' }).first()).toBeVisible()
+  await expect(result.getByRole('button', { name: 'trade' }).first()).toBeVisible()
+  await expect(result.locator('.lookup-rel').first()).toContainText('enterprise')
+  await result.getByRole('button', { name: '+ pakai' }).click()
+  await result.getByRole('button', { name: 'Tambah contoh kalimat' }).click()
+  await result.getByRole('textbox', { name: 'Contoh kalimat 3' }).fill('Business is booming this year.')
   await result.getByRole('button', { name: 'Simpan ke kosakata' }).click()
   await expect(result).toContainText('Sudah ada di daftarmu')
-  await expect(page.locator('.word-item')).toContainText('bisnis')
+  const item = page.locator('.word-item', { hasText: 'business' })
+  await expect(item).toContainText('bisnis')
+  await expect(item.locator('.word-examples li')).toHaveCount(3)
+  await expect(item.locator('.word-similar button')).toHaveText(['commerce', 'enterprise', 'trade', 'firm'])
+  await expect(page.locator('.word-day h3')).toHaveCount(1)
+
+  // A word typed by hand gets its similar words automatically, and examples can be added when editing.
+  await page.getByText('Tambah manual', { exact: true }).click()
+  const form = page.getByRole('form', { name: 'Tambah kata' })
+  await form.getByRole('textbox', { name: 'Kata atau frasa' }).fill('albeit')
+  await form.getByRole('button', { name: 'Tambah', exact: true }).click()
+  const albeit = page.locator('.word-item', { hasText: 'albeit' })
+  await expect(albeit.locator('.word-similar button')).toHaveText(['although', 'though', 'even though', 'while'])
+  await albeit.getByRole('button', { name: 'Ubah albeit' }).click()
+  const edit = page.getByRole('form', { name: 'Ubah kata' })
+  await edit.getByRole('textbox', { name: 'Contoh kalimat 1' }).fill('It worked, albeit slowly.')
+  await edit.getByRole('button', { name: 'Tambah contoh kalimat' }).click()
+  await edit.getByRole('textbox', { name: 'Contoh kalimat 2' }).fill('A small, albeit important, change.')
+  await edit.getByRole('button', { name: 'Simpan' }).click()
+  await expect(page.locator('.word-item', { hasText: 'albeit' }).locator('.word-examples li')).toHaveCount(2)
   expect(sent).toEqual(['bussiness', 'business'])
 })

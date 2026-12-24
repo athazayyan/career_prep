@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { BookA, Check, Pencil, Plus, Search, Trash2, Volume2, X } from 'lucide-react'
 import { toast } from '../components/ui'
-import { lookup, normalWord, suggest, type LookupResult } from '../dictionary'
+import { lookup, normalWord, similarWords, suggest, type LookupResult } from '../dictionary'
 import { exportJSON, fmtDate, useBrowserSaveStatus, useRoute, useStore } from '../store'
 import {
-  addWord, deleteWord, findDuplicate, guessKind, saveWord, wordEntries, wordStats,
+  addWord, deleteWord, examplesOf, findDuplicate, guessKind, saveWord, wordEntries, wordsByDay, wordStats,
   type WordDraft, type WordEntry, type WordKind,
 } from '../wordbank'
 import './vocabulary.css'
@@ -14,12 +14,29 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'semua', label: 'Semua' }, { id: 'kata', label: 'Kata' }, { id: 'frasa', label: 'Frasa' },
   { id: 'belum', label: 'Belum hafal' }, { id: 'hafal', label: 'Sudah hafal' },
 ]
-const EMPTY: WordDraft = { text: '', kind: 'kata', meaning: '', example: '', source: '' }
+const EMPTY: WordDraft = { text: '', kind: 'kata', meaning: '', example: '', examples: [''], source: '' }
+const dayLabel = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+const splitWords = (t: string) => t.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12)
+
+/** Any number of example sentences: add, edit, remove. */
+function ExamplesEditor({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const list = value.length ? value : ['']
+  return <div className="examples-editor" role="group" aria-label="Contoh kalimat">
+    <span className="word-label">Contoh kalimat</span>
+    {list.map((ex, i) => <div key={i} className="example-row">
+      <textarea rows={2} maxLength={2000} lang="en" aria-label={`Contoh kalimat ${i + 1}`} placeholder="Kalimat tempat kamu menemukannya" value={ex}
+        onChange={(e) => onChange(list.map((x, j) => (j === i ? e.target.value : x)))} />
+      {list.length > 1 && <button type="button" className="icon-btn" aria-label={`Hapus contoh kalimat ${i + 1}`} onClick={() => onChange(list.filter((_, j) => j !== i))}><X size={15} /></button>}
+    </div>)}
+    <button type="button" className="sm" onClick={() => onChange([...list, ''])}><Plus size={14} /> Tambah contoh kalimat</button>
+  </div>
+}
 
 function WordForm({ entries, initial, editingId, onDone, onCancel }: {
   entries: WordEntry[]; initial: WordDraft; editingId?: string; onDone: (draft: WordDraft) => void; onCancel?: () => void
 }) {
-  const [draft, setDraft] = useState(initial)
+  const [draft, setDraft] = useState<WordDraft>({ ...initial, examples: examplesOf(initial).length ? examplesOf(initial) : [''] })
+  const [similar, setSimilar] = useState((initial.synonyms ?? []).join(', '))
   const [kindTouched, setKindTouched] = useState(!!editingId)
   const textInput = useRef<HTMLInputElement>(null)
   const set = (patch: Partial<WordDraft>) => setDraft((d) => ({ ...d, ...patch }))
@@ -33,8 +50,10 @@ function WordForm({ entries, initial, editingId, onDone, onCancel }: {
       input.reportValidity()
       return
     }
-    onDone({ ...draft, text: draft.text.trim(), meaning: draft.meaning.trim(), example: draft.example.trim(), source: draft.source.trim() })
-    if (!editingId) { setDraft({ ...EMPTY, source: draft.source }); setKindTouched(false); input.focus() }
+    // Left empty on a new word, the similar words are looked up automatically after saving.
+    const synonyms = similar.trim() ? splitWords(similar) : editingId ? [] : undefined
+    onDone({ ...draft, text: draft.text.trim(), meaning: draft.meaning.trim(), source: draft.source.trim(), synonyms })
+    if (!editingId) { setDraft({ ...EMPTY, source: draft.source }); setSimilar(''); setKindTouched(false); input.focus() }
   }
 
   return <form className="word-form" onSubmit={submit} aria-label={editingId ? 'Ubah kata' : 'Tambah kata'}>
@@ -54,7 +73,8 @@ function WordForm({ entries, initial, editingId, onDone, onCancel }: {
     </div>
     {duplicate && <p className="tiny word-dup" role="status">Sudah tercatat {fmtDate(duplicate.date)}{duplicate.meaning ? `: ${duplicate.meaning}` : ''}</p>}
     <label className="field">Arti / makna<input maxLength={1000} placeholder="Arti dalam bahasa Indonesia atau penjelasan singkat" value={draft.meaning} onChange={(e) => set({ meaning: e.target.value })} /></label>
-    <label className="field">Contoh kalimat<textarea rows={2} maxLength={2000} placeholder="Kalimat tempat kamu menemukannya" value={draft.example} onChange={(e) => set({ example: e.target.value })} /></label>
+    <ExamplesEditor value={examplesOf(draft)} onChange={(examples) => set({ examples, example: examples[0] ?? '' })} />
+    <label className="field">Kata mirip<input maxLength={400} lang="en" placeholder={editingId ? 'Pisahkan dengan koma' : 'Kosongkan, nanti terisi otomatis'} value={similar} onChange={(e) => setSimilar(e.target.value)} /></label>
     <label className="field">Sumber<input maxLength={200} list="word-sources" placeholder="Misalnya: IELTS Reading, The Economist, kuliah" value={draft.source} onChange={(e) => set({ source: e.target.value })} /></label>
     <div className="row">
       <button type="submit" className="primary">{editingId ? <><Check size={16} /> Simpan</> : <><Plus size={16} /> Tambah</>}</button>
@@ -63,10 +83,11 @@ function WordForm({ entries, initial, editingId, onDone, onCancel }: {
   </form>
 }
 
-function WordItem({ entry, entries, editing, onEdit, onStop }: { entry: WordEntry; entries: WordEntry[]; editing: boolean; onEdit: () => void; onStop: () => void }) {
+function WordItem({ entry, entries, editing, onEdit, onStop, onLookup }: { entry: WordEntry; entries: WordEntry[]; editing: boolean; onEdit: () => void; onStop: () => void; onLookup: (w: string) => void }) {
   if (editing) return <li className="word-item editing">
     <WordForm entries={entries} initial={entry} editingId={entry.id} onCancel={onStop} onDone={(draft) => { saveWord({ ...entry, ...draft }); onStop() }} />
   </li>
+  const examples = examplesOf(entry)
   return <li className="word-item" data-learned={entry.learned}>
     <div className="word-main">
       <div className="word-title">
@@ -75,8 +96,9 @@ function WordItem({ entry, entries, editing, onEdit, onStop }: { entry: WordEntr
         {entry.learned && <span className="badge b-resmi">hafal</span>}
       </div>
       {entry.meaning && <p className="word-meaning">{entry.meaning}</p>}
-      {entry.example && <p className="word-example" lang="en">“{entry.example}”</p>}
-      <p className="tiny faint">{fmtDate(entry.date)}{entry.source && ` · ${entry.source}`}</p>
+      {entry.synonyms && entry.synonyms.length > 0 && <p className="word-similar"><span>Mirip</span>{entry.synonyms.map((w) => <button key={w} type="button" className="sm" lang="en" onClick={() => onLookup(w)}>{w}</button>)}</p>}
+      {examples.length > 0 && <ul className="word-examples" lang="en">{examples.map((x, i) => <li key={i}>“{x}”</li>)}</ul>}
+      <p className="tiny faint">{entry.source || 'Tanpa sumber'}</p>
     </div>
     <div className="word-actions">
       <label className="small word-learned"><input type="checkbox" checked={entry.learned} onChange={(e) => saveWord({ ...entry, learned: e.target.checked })} /> Hafal</label>
@@ -87,12 +109,14 @@ function WordItem({ entry, entries, editing, onEdit, onStop }: { entry: WordEntr
 }
 
 /** Look a word up in the online dictionaries, then save it to the word bank in one click. */
-function Lookup({ entries }: { entries: WordEntry[] }) {
+function Lookup({ entries, controlRef }: { entries: WordEntry[]; controlRef: { current: ((w: string) => void) | null } }) {
   const [text, setText] = useState('')
   const [typed, setTyped] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<LookupResult | null>(null)
   const [askedWord, setAskedWord] = useState('')
+  const [sense, setSense] = useState(0)
+  const [examples, setExamples] = useState<string[]>([''])
   const asked = useRef('')
 
   useEffect(() => {
@@ -109,20 +133,25 @@ function Lookup({ entries }: { entries: WordEntry[] }) {
     asked.current = w
     setAskedWord(w); setText(w); setTyped([]); setBusy(true)
     const r = await lookup(w)
-    if (asked.current === w) { setResult(r); setBusy(false) }
+    if (asked.current !== w) return
+    setResult(r); setBusy(false); setSense(0)
+    setExamples(r.status === 'found' && r.entry.examples.length ? [r.entry.examples[0]] : [''])
   }
+  useEffect(() => { controlRef.current = (w) => { void run(w) } })
+
   const entry = result?.status === 'found' ? result.entry : null
   const saved = entry ? findDuplicate(entries, entry.word) : undefined
   const save = () => {
     if (!entry) return
-    const first = entry.senses[0]
+    const chosen = entry.senses[sense]
     addWord({
       text: entry.word, kind: guessKind(entry.word),
-      meaning: [entry.translation, first?.definition].filter(Boolean).join(' — ').slice(0, 1000),
-      example: (entry.senses.find((x) => x.example)?.example ?? '').slice(0, 2000), source: 'Kamus',
+      meaning: [entry.translation, chosen?.definition].filter(Boolean).join(' — ').slice(0, 1000),
+      example: examples[0] ?? '', examples, synonyms: entry.similar, source: 'Kamus',
     })
     toast(`“${entry.word}” disimpan`)
   }
+  const addExample = (x: string) => setExamples((list) => [...list.filter((v) => v.trim()), x].filter((v, i, a) => a.indexOf(v) === i))
   const chips = (words: string[]) => <span className="lookup-chips">{words.map((w) => <button key={w} type="button" className="sm" lang="en" onClick={() => void run(w)}>{w}</button>)}</span>
 
   return <section className="card lookup" aria-labelledby="lookup-title">
@@ -148,18 +177,27 @@ function Lookup({ entries }: { entries: WordEntry[] }) {
           {entry.audio && <button type="button" className="icon-btn" aria-label={`Dengarkan pengucapan ${entry.word}`} onClick={() => { void new Audio(entry.audio).play().catch(() => {}) }}><Volume2 size={18} /></button>}
         </div>
         {entry.translation && <p className="lookup-tr" lang="id"><span>Arti</span> {entry.translation}</p>}
-        {entry.senses.length > 0 && <ol className="lookup-senses">{entry.senses.map((x, i) => <li key={i}>
-          <span className="lookup-pos" lang="id">{x.pos}</span> {x.definition}
-          {x.example && <q>{x.example}</q>}
-        </li>)}</ol>}
+        {entry.senses.length > 0 && <fieldset className="lookup-senses">
+          <legend className="small muted" lang="id">Pilih arti yang disimpan</legend>
+          {entry.senses.map((x, i) => <label key={i} className="lookup-sense">
+            <input type="radio" name="sense" checked={sense === i} onChange={() => setSense(i)} />
+            <span><span className="lookup-pos" lang="id">{x.pos}</span> {x.definition}</span>
+          </label>)}
+        </fieldset>}
+        {entry.similar.length > 0 && <p className="lookup-rel"><span lang="id">Mirip</span> {chips(entry.similar)}</p>}
         {entry.synonyms.length > 0 && <p className="lookup-rel"><span lang="id">Kata lain</span> {chips(entry.synonyms)}</p>}
         {entry.antonyms.length > 0 && <p className="lookup-rel"><span lang="id">Lawan kata</span> {chips(entry.antonyms)}</p>}
+        {entry.examples.length > 0 && <div className="lookup-examples">
+          <span className="small muted" lang="id">Contoh dari kamus</span>
+          <ul>{entry.examples.map((x) => <li key={x}><q>{x}</q> {!examples.includes(x) && <button type="button" className="text-btn" lang="id" onClick={() => addExample(x)}>+ pakai</button>}</li>)}</ul>
+        </div>}
+        {!saved && <ExamplesEditor value={examples} onChange={setExamples} />}
         <div className="row" lang="id">
-          {saved ? <span className="small muted"><Check size={15} /> Sudah ada di daftarmu</span> : <button type="button" className="primary" onClick={save}><Plus size={16} /> Simpan ke kosakata</button>}
+          {saved ? <span className="small muted"><Check size={15} /> Sudah ada di daftarmu. Tambah contoh lewat tombol ubah di daftar.</span> : <button type="button" className="primary" onClick={save}><Plus size={16} /> Simpan ke kosakata</button>}
         </div>
       </article>}
     </div>
-    <p className="tiny faint lookup-note">Kata yang dicari dikirim ke Free Dictionary API, Datamuse, dan MyMemory.</p>
+    <p className="tiny faint lookup-note">Kata yang dicari, juga kata yang kamu simpan (untuk mencari kata mirip), dikirim ke Free Dictionary API, Datamuse, dan MyMemory.</p>
   </section>
 }
 
@@ -176,6 +214,19 @@ export default function Vocabulary() {
   const [prevRouteQuery, setPrevRouteQuery] = useState(routeQuery)
   if (prevRouteQuery !== routeQuery) { setPrevRouteQuery(routeQuery); setQ(routeQuery); setFilter('semua') }
   const [editing, setEditing] = useState<string | null>(null)
+  const lookupControl = useRef<((w: string) => void) | null>(null)
+  const lookupWord = (w: string) => { lookupControl.current?.(w); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+
+  // Similar words are filled in automatically, also for words saved before this existed (one request at a time).
+  const tried = useRef(new Set<string>())
+  useEffect(() => {
+    const next = entries.find((e) => e.synonyms === undefined && !tried.current.has(e.id))
+    if (!next || !navigator.onLine) return
+    tried.current.add(next.id)
+    const ctrl = new AbortController()
+    similarWords(next.text, ctrl.signal).then((synonyms) => saveWord({ ...next, synonyms }), () => {})
+    return () => ctrl.abort()
+  }, [entries])
 
   const visible = useMemo(() => {
     const words = q.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
@@ -183,7 +234,7 @@ export default function Vocabulary() {
       if (filter === 'kata' || filter === 'frasa') { if (e.kind !== filter) return false }
       else if (filter === 'hafal' && !e.learned) return false
       else if (filter === 'belum' && e.learned) return false
-      const hay = `${e.text} ${e.meaning} ${e.example} ${e.source}`.toLocaleLowerCase()
+      const hay = `${e.text} ${e.meaning} ${examplesOf(e).join(' ')} ${(e.synonyms ?? []).join(' ')} ${e.source}`.toLocaleLowerCase()
       return words.every((w) => hay.includes(w))
     })
   }, [entries, q, filter])
@@ -195,7 +246,7 @@ export default function Vocabulary() {
     </header>
     {!savedInBrowser && <p className="vocab-warning" role="status">Browser gagal menyimpan perubahan. <button className="ghost sm" type="button" onClick={exportJSON}>Unduh cadangan</button></p>}
 
-    <Lookup entries={entries} />
+    <Lookup entries={entries} controlRef={lookupControl} />
 
     <details className="card manual-add">
       <summary>Tambah manual</summary>
@@ -220,7 +271,10 @@ export default function Vocabulary() {
         ? <div className="vocab-empty"><BookA size={32} strokeWidth={1.5} /><h2>Belum ada kosakata</h2><p>Cari kata di atas lalu simpan, atau tulis sendiri.</p></div>
         : visible.length === 0
           ? <p className="small muted">Tidak ada yang cocok dengan pencarian atau filter ini.</p>
-          : <ul className="word-list">{visible.map((e) => <WordItem key={e.id} entry={e} entries={entries} editing={editing === e.id} onEdit={() => setEditing(e.id)} onStop={() => setEditing(null)} />)}</ul>}
+          : wordsByDay(visible).map(([day, list]) => <section key={day} className="word-day" aria-label={dayLabel.format(new Date(day + 'T12:00:00'))}>
+            <h3><time dateTime={day}>{dayLabel.format(new Date(day + 'T12:00:00'))}</time><span>{list.length} {list.length === 1 ? 'entri' : 'entri'}</span></h3>
+            <ul className="word-list">{list.map((e) => <WordItem key={e.id} entry={e} entries={entries} editing={editing === e.id} onEdit={() => setEditing(e.id)} onStop={() => setEditing(null)} onLookup={lookupWord} />)}</ul>
+          </section>)}
     </section>
   </div>
 }

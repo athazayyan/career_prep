@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
 /** Static files from public/ that the service worker should precache. */
-const PUBLIC_PRECACHE = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png']
+const PUBLIC_PRECACHE = ['/', '/index.html', '/manifest.webmanifest', '/icons/favicon-32.png', '/icons/favicon-48.png', '/icons/logo-96.png', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png']
 
 /**
  * Emits dist/sw.js with a precache list of every built asset (hashed file names),

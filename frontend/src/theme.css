@@ -104,7 +104,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--line); box-shado
 }
 .brand { font-family: var(--font-display); font-size: 28px; font-weight: 800; letter-spacing: -.06em; color: var(--text); text-decoration: none; }
 .brand:hover { text-decoration: none; }
-.brand span { color: var(--hl); }
+.brand-word span { color: var(--hl); }
+.brand { display: inline-flex; align-items: center; gap: 10px; }
+.brand-mark { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); object-fit: cover; flex-shrink: 0; }
 .places { display: flex; gap: 4px; }
 .places a { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 12px; color: var(--text-2); font-size: 15px; font-weight: 600; text-decoration: none; }
 .places a svg { display: none; }

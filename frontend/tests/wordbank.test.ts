@@ -1,6 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { defaultState, getState, replaceState } from '../src/store'
-import { addWord, deleteWord, findDuplicate, guessKind, isWordbankKey, saveWord, wordEntries, wordStats } from '../src/wordbank'
+import { addWord, deleteWord, examplesOf, findDuplicate, guessKind, isWordbankKey, saveWord, wordEntries, wordsByDay, wordStats } from '../src/wordbank'
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-24T05:00:00Z')); replaceState(defaultState()) })
 afterEach(() => vi.useRealTimers())
@@ -52,5 +52,21 @@ describe('word bank', () => {
     expect(stats.topSources).toEqual([['IELTS Reading', 2], ['The Economist', 1]])
     expect(wordStats(wordEntries(getState().notes), '2026-12-25').streak).toBe(3)
     expect(wordStats(wordEntries(getState().notes), '2026-12-26').streak).toBe(0)
+  })
+
+  it('keeps many example sentences, reads older single-example records, and groups by day', () => {
+    addWord({ ...draft('appalling'), examples: ['  The waste was appalling. ', '', 'An appalling result.'], synonyms: ['dreadful', 'shocking'] }, '2026-12-24')
+    replaceState({ ...getState(), notes: { ...getState().notes, 'wordbank:entry:old': JSON.stringify({ text: 'boast', kind: 'kata', meaning: '', example: 'Who could boast of that?', source: '', date: '2026-12-23', learned: false }) } })
+    const entries = wordEntries(getState().notes)
+    const appalling = entries.find((e) => e.text === 'appalling')!
+    expect(examplesOf(appalling)).toEqual(['The waste was appalling.', 'An appalling result.'])
+    expect(appalling.example).toBe('The waste was appalling.')
+    expect(appalling.synonyms).toEqual(['dreadful', 'shocking'])
+    const boast = entries.find((e) => e.text === 'boast')!
+    expect(examplesOf(boast)).toEqual(['Who could boast of that?'])
+    expect(boast.synonyms).toBeUndefined()
+    saveWord({ ...boast, examples: [...examplesOf(boast), 'He boasted about it.'] })
+    expect(examplesOf(wordEntries(getState().notes).find((e) => e.text === 'boast')!)).toHaveLength(2)
+    expect(wordsByDay(wordEntries(getState().notes)).map(([d, l]) => [d, l.length])).toEqual([['2026-12-24', 1], ['2026-12-23', 1]])
   })
 })
